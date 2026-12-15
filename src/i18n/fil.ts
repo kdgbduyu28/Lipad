@@ -219,4 +219,10 @@ export const fil: Record<string, string> = {
   '{n}m ago': '{n} min na',
   '{n}h ago': '{n} oras na',
   '{n}d ago': '{n} araw na',
+
+  // Error screen
+  'Something went wrong': 'May nagkaproblema',
+  'This screen hit an error. Try again, and if it keeps happening, restart the app.':
+    'Nagka-error ang screen na ito. Subukan ulit, at kung paulit-ulit, i-restart ang app.',
+  Retry: 'Subukan ulit',
 };
