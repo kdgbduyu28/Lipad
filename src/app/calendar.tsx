@@ -61,11 +61,11 @@ export default function PriceCalendar() {
       }
     >
       <Row style={{ justifyContent: 'space-between' }}>
-        <Pressable onPress={() => setMonth(months[idx - 1])} disabled={idx <= 0} hitSlop={10} accessibilityLabel={t('Previous month')}>
+        <Pressable accessibilityRole="button" onPress={() => setMonth(months[idx - 1])} disabled={idx <= 0} hitSlop={10} accessibilityLabel={t('Previous month')}>
           <Icon name="chevron-back" color={idx <= 0 ? C.line : C.primary} />
         </Pressable>
         <Text style={s.month}>{monthLabel(month)}</Text>
-        <Pressable onPress={() => setMonth(months[idx + 1])} disabled={idx >= months.length - 1} hitSlop={10} accessibilityLabel={t('Next month')}>
+        <Pressable accessibilityRole="button" onPress={() => setMonth(months[idx + 1])} disabled={idx >= months.length - 1} hitSlop={10} accessibilityLabel={t('Next month')}>
           <Icon name="chevron-forward" color={idx >= months.length - 1 ? C.line : C.primary} />
         </Pressable>
       </Row>

@@ -32,6 +32,8 @@ export const fil: Record<string, string> = {
   'No return (one-way)': 'Walang balik (one-way)',
   'Previous month': 'Nakaraang buwan',
   'Next month': 'Susunod na buwan',
+  'Fewer {what}': 'Bawasan ang {what}',
+  'More {what}': 'Dagdagan ang {what}',
   '1 traveler': '1 pasahero',
   '{n} travelers': '{n} pasahero',
   'Direct only': 'Direct lang',

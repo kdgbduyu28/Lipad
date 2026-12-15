@@ -71,14 +71,14 @@ export default function Home() {
           <View style={{ gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <H>{t('Recent searches')}</H>
-              <Pressable onPress={clearRecent} hitSlop={8}>
+              <Pressable accessibilityRole="button" onPress={clearRecent} hitSlop={8}>
                 <Text style={s.link}>{t('Clear')}</Text>
               </Pressable>
             </Row>
             <Wrap>
               {recent.map((q) => (
                 <Link key={`${q.from}${q.to}${q.depart}${q.ret}`} href={resultsHref(q)} asChild>
-                  <Pressable style={s.recent}>
+                  <Pressable accessibilityRole="link" style={s.recent}>
                     <Text style={s.recentTitle}>
                       {q.from} → {q.to}
                     </Text>

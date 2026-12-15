@@ -8,7 +8,8 @@ import { C, MAX_WIDTH, RADIUS, themed } from '../theme';
 export type IconName = keyof typeof Ionicons.glyphMap;
 
 export function Icon({ name, size = 20, color = C.text, style }: { name: IconName; size?: number; color?: string; style?: StyleProp<TextStyle> }) {
-  return <Ionicons name={name} size={size} color={color} style={style} />;
+  // Decorative: every icon sits next to text or inside a labelled button.
+  return <Ionicons name={name} size={size} color={color} style={style} aria-hidden accessibilityElementsHidden importantForAccessibility="no" />;
 }
 
 /** Scrolling page with a centered max-width column and safe-area padding. */
@@ -131,13 +132,13 @@ export function Stepper({ label, hint, value, min = 0, max = 9, onChange }: { la
         <Text style={styles.p}>{label}</Text>
         {!!hint && <Text style={[styles.p, { color: C.muted, fontSize: 13 }]}>{hint}</Text>}
       </View>
-      <Pressable onPress={() => onChange(Math.max(min, value - 1))} disabled={value <= min} style={[styles.stepBtn, value <= min && { opacity: 0.35 }]} accessibilityLabel={t('Fewer {what}', { what: label })}>
+      <Pressable accessibilityRole="button" onPress={() => onChange(Math.max(min, value - 1))} disabled={value <= min} style={[styles.stepBtn, value <= min && { opacity: 0.35 }]} accessibilityLabel={t('Fewer {what}', { what: label })}>
         <Icon name="remove" color={C.primary} />
       </Pressable>
       <Text style={styles.stepVal} accessibilityLiveRegion="polite">
         {value}
       </Text>
-      <Pressable onPress={() => onChange(Math.min(max, value + 1))} disabled={value >= max} style={[styles.stepBtn, value >= max && { opacity: 0.35 }]} accessibilityLabel={t('More {what}', { what: label })}>
+      <Pressable accessibilityRole="button" onPress={() => onChange(Math.min(max, value + 1))} disabled={value >= max} style={[styles.stepBtn, value >= max && { opacity: 0.35 }]} accessibilityLabel={t('More {what}', { what: label })}>
         <Icon name="add" color={C.primary} />
       </Pressable>
     </Row>

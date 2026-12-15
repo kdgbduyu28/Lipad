@@ -13,7 +13,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
   return (
     <Modal visible={open} animationType="slide" transparent onRequestClose={onClose}>
       <View style={s.backdrop}>
-        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t('Close')} />
+        <Pressable accessibilityRole="button" style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t('Close')} />
         <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
           <View style={s.sheetHead}>
             <Text style={s.sheetTitle}>{title}</Text>
@@ -131,11 +131,11 @@ export function DateField({
       </Pressable>
       <Sheet open={open} title={label} onClose={() => setOpen(false)}>
         <View style={s.monthNav}>
-          <Pressable onPress={() => setMonth(months[Math.max(0, idx - 1)])} disabled={idx === 0} hitSlop={10} accessibilityLabel={t('Previous month')}>
+          <Pressable accessibilityRole="button" onPress={() => setMonth(months[Math.max(0, idx - 1)])} disabled={idx === 0} hitSlop={10} accessibilityLabel={t('Previous month')}>
             <Icon name="chevron-back" color={idx === 0 ? C.line : C.primary} />
           </Pressable>
           <Text style={s.sheetTitle}>{monthLabel(month)}</Text>
-          <Pressable onPress={() => setMonth(months[Math.min(months.length - 1, idx + 1)])} disabled={idx === months.length - 1} hitSlop={10} accessibilityLabel={t('Next month')}>
+          <Pressable accessibilityRole="button" onPress={() => setMonth(months[Math.min(months.length - 1, idx + 1)])} disabled={idx === months.length - 1} hitSlop={10} accessibilityLabel={t('Next month')}>
             <Icon name="chevron-forward" color={idx === months.length - 1 ? C.line : C.primary} />
           </Pressable>
         </View>
