@@ -4,6 +4,11 @@ Cheap flights from the Philippines, and trips that fit your budget.
 
 Live: https://lipad.pages.dev
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="Lipad on a desktop browser" width="72%">
+  <img src="docs/screenshot-mobile.png" alt="Lipad on a phone" width="22%">
+</p>
+
 Lipad is a flight search and price-compare web app for Filipino travelers, with a
 trip budget planner on top: tell it your budget, dates, who's going and where
 from, and it shows destinations that fit, flights and spending money included.
