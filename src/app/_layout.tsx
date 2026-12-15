@@ -1,3 +1,5 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect } from 'react';
@@ -14,6 +16,9 @@ installErrorReporting();
 
 export default function RootLayout() {
   useEffect(registerServiceWorker, []);
+  // Load the icon font here so the static render registers it too: otherwise icons are
+  // empty in the HTML but drawn on the client's first render, a hydration mismatch.
+  useFonts(Ionicons.font);
   const system = useColorScheme();
   const pref = useApp((s) => s.settings.theme);
   const lang = useApp((s) => s.settings.lang);
