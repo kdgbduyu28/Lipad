@@ -1,6 +1,6 @@
 import { getLang, t } from '../i18n';
 
-export const peso = (n: number) => `₱${Math.round(n).toLocaleString('en-PH')}`;
+export { peso } from '@kdgbduyu28/rn-kit/format';
 
 /** "2h ago", "just now", "3d ago". */
 export function ago(iso: string, now = Date.now()): string {
