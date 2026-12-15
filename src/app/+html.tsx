@@ -13,6 +13,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta property="og:site_name" content="Lipad" />
         <meta property="og:type" content="website" />
         <meta property="og:image" content="/og.png" />
+        <meta name="twitter:card" content="summary_large_image" />
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <ScrollViewStyleReset />

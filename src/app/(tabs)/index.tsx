@@ -39,6 +39,8 @@ export default function Home() {
         <Head>
           <title>{t('Lipad: cheap flights from the Philippines')}</title>
           <meta name="description" content="Find cheap flights from the Philippines, compare fares by day, and plan a trip that fits your budget. Free, no sign-up." />
+          <meta property="og:title" content="Lipad: cheap flights from the Philippines" />
+          <meta property="og:description" content="Compare fares by day and plan a trip that fits your budget. Free, no sign-up." />
         </Head>
       }
     >
