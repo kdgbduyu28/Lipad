@@ -1,13 +1,16 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import type { ErrorBoundaryProps } from 'expo-router';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setLang, t } from '../i18n';
+import { registerServiceWorker } from '../lib/sw';
 import { useApp } from '../store/useApp';
 import { C, Scheme, setScheme } from '../theme';
 
 export default function RootLayout() {
+  useEffect(registerServiceWorker, []);
   const system = useColorScheme();
   const pref = useApp((s) => s.settings.theme);
   const lang = useApp((s) => s.settings.lang);
