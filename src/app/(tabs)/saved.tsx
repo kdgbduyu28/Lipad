@@ -92,7 +92,7 @@ export default function Saved() {
             );
           })}
           <P muted small>
-            {t('Saved on this device only. Prices are one adult, from recent searches.')}
+            {t('Saved on this device only. Prices are for one adult.')}
           </P>
         </>
       )}

@@ -222,7 +222,7 @@ export const fil: Record<string, string> = {
   'Checking prices…': 'Tinitingnan ang presyo…',
   'checked {ago}': 'tiningnan {ago}',
   'date passed': 'lumipas na',
-  'Saved on this device only. Prices are one adult, from recent searches.': 'Naka-save lang sa device na ito. Presyo para sa isang matanda, mula sa mga hinanap kamakailan.',
+  'Saved on this device only. Prices are for one adult.': 'Naka-save lang sa device na ito. Presyo para sa isang matanda.',
 
   // Settings
   'Home airport': 'Home airport',

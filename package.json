@@ -30,6 +30,9 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.6",
     "@types/react": "~19.2.2",
     "typescript": "~6.0.3",
     "vitest": "^5.0.3"
@@ -41,7 +44,9 @@
     "build:web": "expo export --platform web",
     "places": "node scripts/build-places.mjs",
     "release": "./scripts/release.sh",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e:build": "expo export --platform web --output-dir e2e/.build",
+    "test:e2e": "playwright test"
   },
   "private": true
 }
