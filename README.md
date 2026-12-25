@@ -57,15 +57,15 @@ Expo web app ──▶ /api/* Cloudflare Pages Functions ──▶ Travelpayouts
 - `functions/api/popular.ts`: cheapest fare to each destination from a city
 - `functions/api/config.ts`: the public affiliate marker for booking links
 
-Without a token, every endpoint answers clearly labeled **sample prices**, so the
-app works end to end before the account is set up.
+Without a token, or when Travelpayouts fails, every endpoint answers made-up **sample
+prices**. Each screen that shows one says it is a sample and not a fare anyone can book.
 
 ## Setup
 
 ```bash
 npm install
 npm run web          # dev server (API falls back to sample prices)
-npm test             # logic tests (vitest)
+npm test             # unit tests (vitest)
 npm run typecheck
 ./scripts/release.sh # build + deploy to Cloudflare Pages
 ```
@@ -79,6 +79,21 @@ npm run typecheck
    - `TP_MARKER`: your partner marker (affiliate ID)
    - `TP_TRIP_PROGRAM` (optional): the Trip.com program ID, once approved
 3. Redeploy.
+
+## Tests
+
+```bash
+npm test                         # the /api functions, dates, budget math, saved prices
+npx playwright install chromium  # once
+npm run test:e2e:build           # build the web app into e2e/.build
+npm run test:e2e                 # that build in a browser, desktop and phone size
+```
+
+The browser tests cover search to booking, sorting and filters, the price calendar, the
+planner, saved searches, and empty, failed and sample-price states, with axe checks in
+light and dark mode. Nothing reaches the live site, Travelpayouts or any other service:
+the tests stand in for them, and a request to an unexpected host fails the test. CI runs
+both sets on every pull request.
 
 ## License
 

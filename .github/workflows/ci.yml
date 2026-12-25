@@ -27,3 +27,29 @@ jobs:
         run: npx tsc --noEmit
       - name: Test
         run: npx vitest run
+
+  # The real web build in a browser. /api is answered by the tests; no secrets, no outside hosts.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+      - name: Build the app
+        run: npm run test:e2e:build
+      - name: Browser tests
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

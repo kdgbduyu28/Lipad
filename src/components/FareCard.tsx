@@ -26,11 +26,25 @@ export function Logo({ code, size = 36 }: { code: string; size?: number }) {
   );
 }
 
-export function FareCard({ fare, pax, checkedAt, badge, onPress }: { fare: Fare; pax: Pax; checkedAt: string; badge?: string; onPress: () => void }) {
+export function FareCard({ fare, pax, checkedAt, sample, badge, onPress }: { fare: Fare; pax: Pax; checkedAt: string; sample: boolean; badge?: string; onPress: () => void }) {
   const total = groupTotal(fare.price, pax);
   const many = travellers(pax) > 1;
+  // The label replaces the card's text for screen readers, so it has to say everything that matters.
+  const label = [
+    badge,
+    airline(fare.airline),
+    `${day(fare.departAt)} ${time(fare.departAt)}`.trim(),
+    stopsText(fare.stops),
+    fare.returnAt ? `${t('Return')} ${day(fare.returnAt)} ${time(fare.returnAt)}, ${stopsText(fare.returnStops ?? fare.stops)}` : t('one-way'),
+    fare.minutes ? t('{d} total flying', { d: duration(fare.minutes) }) : '',
+    `${t('from')} ${peso(fare.price)}`,
+    many ? t('≈ {total} for {n}', { total: peso(total), n: travellers(pax) }) : '',
+    sample ? t('sample price') : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.card, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityLabel={`${airline(fare.airline)}, ${day(fare.departAt)}, ${peso(fare.price)}`}>
+    <Pressable onPress={onPress} style={({ pressed }) => [s.card, pressed && { opacity: 0.9 }]} accessibilityRole="button" accessibilityLabel={label}>
       {!!badge && (
         <View style={s.badge}>
           <Text style={s.badgeText}>{badge}</Text>
@@ -54,7 +68,7 @@ export function FareCard({ fare, pax, checkedAt, badge, onPress }: { fare: Fare;
           {many && <Text style={s.meta}>{t('≈ {total} for {n}', { total: peso(total), n: travellers(pax) })}</Text>}
         </View>
       </Row>
-      <Text style={s.checked}>{t('Seen {ago} · final price on the booking site', { ago: ago(checkedAt) })}</Text>
+      <Text style={s.checked}>{sample ? t('Sample price, not a real fare') : t('Seen {ago} · final price on the booking site', { ago: ago(checkedAt) })}</Text>
     </Pressable>
   );
 }
@@ -75,7 +89,7 @@ function open(url: string) {
 }
 
 /** The "Book" sheet: real sites to buy on, airline first. */
-export function BookSheet({ fare, pax, onClose }: { fare: Fare | null; pax: Pax; onClose: () => void }) {
+export function BookSheet({ fare, pax, sample, onClose }: { fare: Fare | null; pax: Pax; sample: boolean; onClose: () => void }) {
   const [partners, setPartners] = useState<Partners>({});
   useEffect(() => {
     fetchPartners().then(setPartners);
@@ -86,7 +100,9 @@ export function BookSheet({ fare, pax, onClose }: { fare: Fare | null; pax: Pax;
       {fare && (
         <>
           <P muted small>
-            {t('Lipad found this fare from {price}. Prices change fast, so each site shows its own final price.', { price: peso(fare.price) })}
+            {sample
+              ? t('{price} is a sample price, not a real fare. Each site shows its own real price.', { price: peso(fare.price) })
+              : t('Lipad found this fare from {price}. Prices change fast, so each site shows its own final price.', { price: peso(fare.price) })}
           </P>
           {options.map((o) => (
             <Pressable key={o.name} onPress={() => open(o.url)} style={({ pressed }) => [s.option, pressed && { backgroundColor: C.surface }]} accessibilityRole="link" accessibilityLabel={`${t('Book on')} ${o.name}`}>
@@ -118,7 +134,7 @@ const s = themed(() => ({
   from: { color: C.muted, fontSize: 11 },
   price: { color: C.primary, fontSize: 20, fontWeight: '800' },
   checked: { color: C.faint, fontSize: 11 },
-  badge: { position: 'absolute', top: -9, left: 12, backgroundColor: C.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  badge: { position: 'absolute', top: -9, left: 12, backgroundColor: C.badge, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   badgeText: { color: C.onColor, fontSize: 11, fontWeight: '700' },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.line },
   check: { color: C.primary, fontWeight: '700', fontSize: 13 },

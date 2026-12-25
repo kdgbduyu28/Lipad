@@ -1,5 +1,6 @@
 import { KID_SHARE, SPENDING, Style } from '../data/spending';
 import { groupTotal } from './fares';
+import { returnsBefore } from './dates';
 import { place } from './places';
 import type { Fare, Pax } from './types';
 
@@ -38,6 +39,24 @@ export function tripDates(input: Pick<PlanInput, 'depart' | 'nights'>, fare: Far
   const d = new Date(`${depart}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + Math.max(1, input.nights));
   return { depart, ret: d.toISOString().slice(0, 10) };
+}
+
+/**
+ * The dates to show for a trip: a round trip's own, else the ones tripDates() gives.
+ * `exact` is false when the price comes from another day than the one planned.
+ */
+export function shownDates(input: Pick<PlanInput, 'depart' | 'nights'>, fare: Fare): { start: string; end: string; exact: boolean } {
+  const own = fare.departAt.slice(0, 10);
+  if (fare.returnAt) return { start: own, end: fare.returnAt.slice(0, 10), exact: input.depart.length === 7 || own === input.depart };
+  const { depart, ret } = tripDates(input, fare);
+  return { start: depart, end: ret, exact: own === depart };
+}
+
+/** Saved answers, with dates that have passed since swapped for ones that can still be picked. */
+export function freshPlan<T extends { month: string; depart: string }>(plan: T, months: string[], today: string): T {
+  const month = months.includes(plan.month) ? plan.month : months[1];
+  const depart = plan.depart && returnsBefore(plan.depart, today) ? '' : plan.depart;
+  return month === plan.month && depart === plan.depart ? plan : { ...plan, month, depart };
 }
 
 /**

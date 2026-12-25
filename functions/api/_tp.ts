@@ -9,11 +9,17 @@
  * Without TP_TOKEN every endpoint answers labeled sample data.
  */
 
+import { isDay, isMonth } from '../../src/lib/dates';
+
 export type Env = { TP_TOKEN?: string; TP_MARKER?: string; TP_TRIP_PROGRAM?: string };
 export type Ctx = { request: Request; env: Env; waitUntil: (p: Promise<unknown>) => void };
 
 const API = 'https://api.travelpayouts.com';
 const TTL = 2 * 60 * 60;
+const TIMEOUT = 8000;
+
+/** All a visitor is told when the price service fails; its own words stay on the server. */
+export const UNAVAILABLE = 'Price service unavailable';
 
 export const json = (body: unknown, status = 200, maxAge = 0) =>
   new Response(JSON.stringify(body), {
@@ -25,8 +31,6 @@ export const json = (body: unknown, status = 200, maxAge = 0) =>
   });
 
 export const CODE = /^[A-Z]{3}$/;
-export const MONTH = /^\d{4}-\d{2}$/;
-export const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function param(url: URL, name: string, re?: RegExp): string | undefined {
   const v = url.searchParams.get(name)?.trim().toUpperCase();
@@ -34,36 +38,45 @@ export function param(url: URL, name: string, re?: RegExp): string | undefined {
   return !re || re.test(v) ? v : undefined;
 }
 
-/** Like param() but keeps case, for dates. */
-export const dateParam = (url: URL, name: string) => {
-  const v = url.searchParams.get(name)?.trim() ?? '';
-  return DAY.test(v) || MONTH.test(v) ? v : undefined;
-};
+/** A month or day that exists: undefined when left out, null when it makes no sense. */
+export function dateParam(url: URL, name: string): string | null | undefined {
+  const v = url.searchParams.get(name)?.trim();
+  if (!v) return undefined;
+  return isDay(v) || isMonth(v) ? v : null;
+}
+
+/** What Travelpayouts answered, and when it did (up to two hours ago when cached). */
+export type Answer = { data: unknown; at: string };
 
 /**
  * GET a Travelpayouts path, cached at the edge for two hours by full URL.
- * Throws on network errors or non-2xx answers so callers can fall back.
+ * Throws on network errors, slow or non-2xx answers so callers can fall back.
+ * A broken cache only means asking again.
  */
-export async function tp(ctx: Ctx, path: string, query: Record<string, string | number | boolean | undefined>): Promise<unknown> {
+export async function tp(ctx: Ctx, path: string, query: Record<string, string | number | boolean | undefined>): Promise<Answer> {
   const url = new URL(path, API);
   for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== '') url.searchParams.set(k, String(v));
   url.searchParams.set('currency', 'php');
 
   // The cache key never contains the token.
-  const key = new Request(`https://lipad-cache.internal${url.pathname}${url.search}`);
+  const key = new Request(`https://lipad-cache.internal/v2${url.pathname}${url.search}`);
   const cache = (globalThis as unknown as { caches?: { default: Cache } }).caches?.default;
-  const hit = await cache?.match(key);
-  if (hit) return hit.json();
+  const saved = await cache
+    ?.match(key)
+    .then((hit) => hit?.json() as Promise<Answer> | undefined)
+    .catch(() => undefined);
+  if (saved?.at) return saved;
 
-  const res = await fetch(url.toString(), { headers: { 'X-Access-Token': ctx.env.TP_TOKEN ?? '', 'Accept-Encoding': 'gzip' } });
+  const res = await fetch(url.toString(), { signal: AbortSignal.timeout(TIMEOUT), headers: { 'X-Access-Token': ctx.env.TP_TOKEN ?? '', 'Accept-Encoding': 'gzip' } });
   if (!res.ok) throw new Error(`Travelpayouts answered ${res.status}`);
-  const body = (await res.json()) as { success?: boolean; data?: unknown; error?: string };
-  if (body.success === false) throw new Error(body.error || 'Travelpayouts error');
-  const data = body.data ?? [];
+  const body = (await res.json()) as { success?: boolean; data?: unknown };
+  if (body.success === false) throw new Error('Travelpayouts refused the request');
+  const answer: Answer = { data: body.data ?? [], at: now() };
   if (cache) {
-    ctx.waitUntil(cache.put(key, new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${TTL}` } })));
+    const copy = new Response(JSON.stringify(answer), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${TTL}` } });
+    ctx.waitUntil(cache.put(key, copy).catch(() => {}));
   }
-  return data;
+  return answer;
 }
 
 export const live = (env: Env) => !!env.TP_TOKEN;

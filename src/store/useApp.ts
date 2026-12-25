@@ -4,18 +4,12 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Lang } from '../i18n';
 import type { Style } from '../data/spending';
 import type { Scope } from '../lib/planner';
+import { type Saved, checked, forgetPrices, savedId } from '../lib/saved';
 import type { Pax, SearchQuery } from '../lib/types';
 
-export type ThemePref = 'system' | 'light' | 'dark';
+export { savedId };
 
-export type Saved = {
-  id: string;
-  q: SearchQuery;
-  /** Cheapest price when saved / last checked, for the price-watch arrow. */
-  lastPrice?: number;
-  prevPrice?: number;
-  checkedAt?: string;
-};
+export type ThemePref = 'system' | 'light' | 'dark';
 
 export type PlanDraft = {
   from: string;
@@ -39,13 +33,11 @@ type State = {
   setDraft: (d: Partial<SearchQuery>) => void;
   addRecent: (q: SearchQuery) => void;
   clearRecent: () => void;
-  toggleSaved: (q: SearchQuery, price?: number) => void;
-  updateSaved: (id: string, price: number, checkedAt: string) => void;
+  toggleSaved: (q: SearchQuery, found?: Pick<Saved, 'checkedAt' | 'lastPrice' | 'sample'>) => void;
+  updateSaved: (id: string, price: number, checkedAt: string, sample: boolean) => void;
   removeSaved: (id: string) => void;
   setPlan: (p: PlanDraft | null) => void;
 };
-
-export const savedId = (q: SearchQuery) => `${q.from}-${q.to}-${q.depart}-${q.ret ?? ''}-${q.pax.adults}${q.pax.kids}${q.pax.infants}`;
 
 const NOOP = { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} };
 
@@ -64,16 +56,14 @@ export const useApp = create<State>()(
       addRecent: (q) =>
         set((st) => ({ recent: [q, ...st.recent.filter((r) => savedId(r) !== savedId(q))].slice(0, 6) })),
       clearRecent: () => set({ recent: [] }),
-      toggleSaved: (q, price) =>
+      toggleSaved: (q, found) =>
         set((st) => {
           const id = savedId(q);
           if (st.saved.some((s) => s.id === id)) return { saved: st.saved.filter((s) => s.id !== id) };
-          return { saved: [{ id, q, lastPrice: price, checkedAt: new Date().toISOString() }, ...st.saved] };
+          return { saved: [{ id, q, ...found }, ...st.saved] };
         }),
-      updateSaved: (id, price, checkedAt) =>
-        set((st) => ({
-          saved: st.saved.map((s) => (s.id === id ? { ...s, prevPrice: s.lastPrice ?? price, lastPrice: price, checkedAt } : s)),
-        })),
+      updateSaved: (id, price, checkedAt, sample) =>
+        set((st) => ({ saved: st.saved.map((s) => (s.id === id ? checked(s, price, checkedAt, sample) : s)) })),
       removeSaved: (id) => set((st) => ({ saved: st.saved.filter((s) => s.id !== id) })),
       setPlan: (plan) => set({ plan }),
     }),
@@ -81,7 +71,11 @@ export const useApp = create<State>()(
       name: 'lipad',
       // Static rendering runs in Node, where there's no storage; skip it there.
       storage: createJSONStorage(() => (typeof window === 'undefined' ? NOOP : AsyncStorage)),
-      version: 1,
+      version: 2,
+      migrate: (old, version) => {
+        const state = old as State;
+        return version < 2 ? { ...state, saved: forgetPrices(state.saved ?? []) } : state;
+      },
     },
   ),
 );

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n';
 import { C, MAX_WIDTH, RADIUS, themed } from '../theme';
@@ -12,11 +12,28 @@ export function Icon({ name, size = 20, color = C.text, style }: { name: IconNam
   return <Ionicons name={name} size={size} color={color} style={style} aria-hidden accessibilityElementsHidden importantForAccessibility="no" />;
 }
 
+// React Native Web reads these, but React Native's types don't have them.
+const heading = (level: number) => ({ 'aria-level': level }) as object;
+/** On or off, for buttons that stay chosen. The web ignores accessibilityState. */
+export const chosen = (on: boolean) => (Platform.OS === 'web' ? ({ 'aria-pressed': on } as object) : { accessibilityState: { selected: on } });
+
+/**
+ * Tells screen readers what just changed on the page (loading, results, errors)
+ * without showing it. Keep it mounted and change its text, or nothing is read out.
+ */
+export function Announce({ text }: { text: string }) {
+  return (
+    <Text role="status" aria-live="polite" style={styles.unseen}>
+      {text}
+    </Text>
+  );
+}
+
 /** Scrolling page with a centered max-width column and safe-area padding. */
 export function Page({ children, header, scroll = true, pad = true }: { children: ReactNode; header?: ReactNode; scroll?: boolean; pad?: boolean }) {
   const insets = useSafeAreaInsets();
   // pad=false is full-bleed: the screen lays out its own columns (e.g. a full-width hero).
-  const inner = pad ? <View style={[styles.column, styles.pad]}>{children}</View> : <View>{children}</View>;
+  const inner = pad ? <View role="main" style={[styles.column, styles.pad]}>{children}</View> : <View role="main">{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       {header}
@@ -43,7 +60,7 @@ export function Bar({ title, subtitle, onBack, right }: { title: string; subtitl
           </Pressable>
         )}
         <View style={{ flex: 1 }}>
-          <Text style={styles.barTitle} numberOfLines={1}>
+          <Text style={styles.barTitle} numberOfLines={1} accessibilityRole="header" {...heading(1)}>
             {title}
           </Text>
           {!!subtitle && (
@@ -62,8 +79,8 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-export function H({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
-  return <Text style={[styles.h, style]} accessibilityRole="header">{children}</Text>;
+export function H({ children, style, level = 2 }: { children: ReactNode; style?: StyleProp<TextStyle>; level?: number }) {
+  return <Text style={[styles.h, style]} accessibilityRole="header" {...heading(level)}>{children}</Text>;
 }
 
 export function P({ children, muted, style, small }: { children: ReactNode; muted?: boolean; small?: boolean; style?: StyleProp<TextStyle> }) {
@@ -94,10 +111,11 @@ export function Button({
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
+      aria-busy={!!loading}
       style={({ pressed }) => [styles.btn, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.85 : 1 }, kind === 'ghost' && { borderWidth: 1, borderColor: C.line }, style]}
     >
-      {loading ? <ActivityIndicator color={fg} /> : icon && <Icon name={icon} color={fg} size={18} />}
+      {loading ? <ActivityIndicator color={fg} aria-hidden /> : icon && <Icon name={icon} color={fg} size={18} />}
       <Text style={[styles.btnText, { color: fg }]}>{label}</Text>
     </Pressable>
   );
@@ -108,7 +126,7 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected: !!on }}
+      {...chosen(!!on)}
       style={[styles.chip, on ? { backgroundColor: C.primary, borderColor: C.primary } : { backgroundColor: C.card, borderColor: C.line }]}
     >
       {icon && <Icon name={icon} size={15} color={on ? C.onPrimary : C.muted} />}
@@ -145,13 +163,13 @@ export function Stepper({ label, hint, value, min = 0, max = 9, onChange }: { la
   );
 }
 
-/** "Sample prices" warning shown whenever fares are made up. */
+/** Shown on every screen with made-up fares, above the first price. */
 export function SampleBadge({ show }: { show: boolean }) {
   if (!show) return null;
   return (
     <View style={styles.sample}>
       <Icon name="flask-outline" size={16} color={C.warn} />
-      <Text style={[styles.p, { color: C.warn, flex: 1, fontSize: 13 }]}>{t('Sample prices: live fares turn on once the price service is connected.')}</Text>
+      <Text style={[styles.p, { color: C.warn, flex: 1, fontSize: 13 }]}>{t('Sample prices, not real fares. You cannot book at these prices.')}</Text>
     </View>
   );
 }
@@ -160,7 +178,7 @@ export function Empty({ icon, title, body, action }: { icon: IconName; title: st
   return (
     <View style={styles.empty}>
       <Icon name={icon} size={40} color={C.faint} />
-      <Text style={[styles.h, { textAlign: 'center' }]}>{title}</Text>
+      <H style={{ textAlign: 'center' }}>{title}</H>
       {!!body && <P muted style={{ textAlign: 'center' }}>{body}</P>}
       {action}
     </View>
@@ -170,13 +188,14 @@ export function Empty({ icon, title, body, action }: { icon: IconName; title: st
 export function Loading({ label }: { label?: string }) {
   return (
     <View style={styles.empty}>
-      <ActivityIndicator color={C.primary} size="large" />
+      <ActivityIndicator color={C.primary} size="large" accessibilityLabel={label ?? t('Loading…')} />
       {!!label && <P muted>{label}</P>}
     </View>
   );
 }
 
 export const styles = themed(() => ({
+  unseen: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', color: C.text },
   column: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
   pad: { paddingHorizontal: 16, paddingTop: 16, gap: 16 },
   bar: { backgroundColor: C.brand, paddingBottom: 12 },

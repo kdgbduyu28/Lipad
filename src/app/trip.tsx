@@ -2,20 +2,22 @@ import { router } from 'expo-router';
 import Head from 'expo-router/head';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Bar, Button, Card, Empty, Icon, Loading, P, Page, Row, SampleBadge } from '../components/ui';
+import { Announce, Bar, Button, Card, Empty, H, Icon, Loading, P, Page, Row, SampleBadge } from '../components/ui';
 import { t } from '../i18n';
 import { fetchFares, fetchPopular } from '../lib/api';
 import { CURRENCY, Weather, pesoPer, weatherFor } from '../lib/extras';
+import { returnsBefore } from '../lib/dates';
 import { day, monthLabel, peso, todayPH } from '../lib/format';
 import { resultsHref } from '../lib/nav';
-import { PlanResult, applyRoundTrips, planTrips, tripDates } from '../lib/planner';
+import { PlanResult, applyRoundTrips, planTrips, shownDates, tripDates } from '../lib/planner';
 import { cityName, countryName, place } from '../lib/places';
-import { shift } from '../lib/holidays';
 import { useApp } from '../store/useApp';
 import { C, themed } from '../theme';
 
 export default function Trip() {
-  const plan = useApp((s) => s.plan);
+  const answers = useApp((s) => s.plan);
+  // Answers from an earlier visit may be for dates that have passed.
+  const plan = answers && !returnsBefore(answers.when === 'month' ? answers.month : answers.depart, todayPH()) ? answers : null;
   const [rows, setRows] = useState<PlanResult[] | null>(null);
   const [sample, setSample] = useState(false);
   const [refining, setRefining] = useState(false);
@@ -25,6 +27,7 @@ export default function Trip() {
     if (!plan) return;
     let live = true;
     setRows(null);
+    setRefining(false);
     const input = { ...plan, depart };
     (async () => {
       const d = await fetchPopular(plan.from, depart.slice(0, 7));
@@ -40,7 +43,8 @@ export default function Trip() {
         top.map(async (r) => {
           const { depart: dep, ret } = tripDates(input, r.fare);
           const res = await fetchFares({ from: plan.from, to: r.to, depart: dep, ret, pax: plan.pax });
-          return res.fares;
+          // Real and sample prices never mix in one list.
+          return res.sample === d.sample ? res.fares : [];
         }),
       );
       if (!live) return;
@@ -79,6 +83,7 @@ export default function Trip() {
         </>
       }
     >
+      <Announce text={!rows ? t('Checking fares and costs…') : !rows.length ? t('No trips to show yet') : fits ? t('{n} trips fit your budget, most money left first.', { n: rows.length }) : t('Nothing fits {budget} yet', { budget: peso(plan.budget) })} />
       <SampleBadge show={sample} />
       {!rows ? (
         <Loading label={t('Checking fares and costs…')} />
@@ -88,17 +93,19 @@ export default function Trip() {
         <>
           {!fits && (
             <Card style={{ backgroundColor: C.warnSoft, borderColor: C.warnSoft }}>
-              <Text style={s.title}>{t('Nothing fits {budget} yet', { budget: peso(plan.budget) })}</Text>
+              <H style={s.title}>{t('Nothing fits {budget} yet', { budget: peso(plan.budget) })}</H>
               <P small>{t('These come closest. Try fewer nights, the tipid style, or another month.')}</P>
             </Card>
           )}
           {fits && <P muted>{t('{n} trips fit your budget, most money left first.', { n: rows.length })}</P>}
-          {refining && <P muted small>{t('Checking real round-trip fares for the top picks…')}</P>}
+          {refining && !sample && <P muted small>{t('Checking real round-trip fares for the top picks…')}</P>}
           {rows.slice(0, 20).map((r) => (
-            <TripCard key={r.to} r={r} plan={plan} depart={depart} />
+            <TripCard key={r.to} r={r} plan={plan} depart={depart} sample={sample} />
           ))}
           <P muted small>
-            {t('Estimates. Flights use real round-trip fares where found, otherwise the cheapest one-way fare times two; kids at the adult fare, infants at 10%. Daily costs are typical for the style you picked. Check final prices before you book.')}
+            {sample
+              ? t('Estimates made with sample flight prices, not real fares. Kids count at the adult fare, infants at 10%. Daily costs are typical for the style you picked.')
+              : t('Estimates. Flights use real round-trip fares where found, otherwise the cheapest one-way fare times two; kids at the adult fare, infants at 10%. Daily costs are typical for the style you picked. Check final prices before you book.')}
           </P>
         </>
       )}
@@ -106,10 +113,10 @@ export default function Trip() {
   );
 }
 
-function TripCard({ r, plan, depart }: { r: PlanResult; plan: NonNullable<ReturnType<typeof useApp.getState>['plan']>; depart: string }) {
+function TripCard({ r, plan, depart, sample }: { r: PlanResult; plan: NonNullable<ReturnType<typeof useApp.getState>['plan']>; depart: string; sample: boolean }) {
   const [wx, setWx] = useState<Weather | null>(null);
   const [rate, setRate] = useState<number | null>(null);
-  const start = r.fare.departAt.slice(0, 10);
+  const { start, end, exact } = shownDates({ depart, nights: plan.nights }, r.fare);
   const p = place(r.to);
   const cur = p && p.country !== 'PH' ? CURRENCY[p.country] : undefined;
 
@@ -119,13 +126,12 @@ function TripCard({ r, plan, depart }: { r: PlanResult; plan: NonNullable<Return
   }, [r.to, start, plan.nights, cur]);
 
   const pct = Math.min(100, Math.round((r.total / plan.budget) * 100));
-  const ret = r.fare.returnAt ? r.fare.returnAt.slice(0, 10) : shift(start, plan.nights);
 
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
-          <Text style={s.city}>{cityName(r.to)}</Text>
+          <H style={s.city}>{cityName(r.to)}</H>
           <Text style={s.meta}>{p ? countryName(p.country) : r.to}</Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
@@ -135,15 +141,17 @@ function TripCard({ r, plan, depart }: { r: PlanResult; plan: NonNullable<Return
           </Text>
         </View>
       </Row>
-      <View style={s.bar}>
+      {/* The total and what is left, above, say the same in words. */}
+      <View style={s.bar} aria-hidden>
         <View style={[s.barFill, { width: `${pct}%` as `${number}%`, backgroundColor: r.fits ? C.good : C.bad }]} />
       </View>
       <Row gap={6}>
         <Icon name="calendar-outline" size={16} color={C.primary} />
-        <Text style={s.dates}>{t('Cheapest dates: {a} – {b}', { a: day(start), b: day(ret) })}</Text>
+        <Text style={s.dates}>{t(depart.length === 7 ? 'Cheapest dates: {a} – {b}' : 'Your dates: {a} – {b}', { a: day(start), b: day(end) })}</Text>
       </Row>
+      {!exact && <P muted small>{t('No fare found for your exact dates. This uses the cheapest one that month, on {date}.', { date: day(r.fare.departAt) })}</P>}
       <Row gap={16} style={{ flexWrap: 'wrap' }}>
-        <Line icon="airplane-outline" label={r.roundTrip ? t('Round-trip flights') : t('Flights (est.)')} value={peso(r.flights)} />
+        <Line icon="airplane-outline" label={sample ? t('Flights (sample price)') : r.roundTrip ? t('Round-trip flights') : t('Flights (est.)')} value={peso(r.flights)} />
         <Line icon="bed-outline" label={t('Stay, food, rides')} value={`${peso(r.stay)} (${peso(r.perDay)}/${t('day')})`} />
       </Row>
       <Row gap={16} style={{ flexWrap: 'wrap' }}>
@@ -160,7 +168,7 @@ function TripCard({ r, plan, depart }: { r: PlanResult; plan: NonNullable<Return
         kind="soft"
         label={r.roundTrip ? t('See round trips from {price}', { price: peso(r.fare.price) }) : t('See flights from {price}', { price: peso(r.fare.price) })}
         icon="search"
-        onPress={() => router.push(resultsHref({ from: plan.from, to: r.to, depart: start, ret, pax: plan.pax }))}
+        onPress={() => router.push(resultsHref({ from: plan.from, to: r.to, depart: start, ret: end, pax: plan.pax }))}
       />
     </Card>
   );

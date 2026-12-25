@@ -2,41 +2,45 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bar, Card, Icon, Loading, P, Page, Row, SampleBadge } from '../components/ui';
+import { Announce, Bar, Button, Card, Empty, H, Icon, Loading, P, Page, Row, SampleBadge } from '../components/ui';
 import { t } from '../i18n';
 import { fetchCalendar } from '../lib/api';
-import { monthLabel, nextMonths, peso, todayPH } from '../lib/format';
-import { resultsHref } from '../lib/nav';
-import { cityName } from '../lib/places';
+import { day, monthLabel, nextMonths, peso, todayPH } from '../lib/format';
+import { fromParams, resultsHref } from '../lib/nav';
+import { cityName, place } from '../lib/places';
 import type { CalendarResponse } from '../lib/types';
+import { useHydrated } from '../lib/useHydrated';
 import { C, themed } from '../theme';
 
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function PriceCalendar() {
-  const p = useLocalSearchParams<{ from: string; to: string; month?: string; a?: string }>();
-  const from = (p.from ?? '').toUpperCase();
-  const to = (p.to ?? '').toUpperCase();
+  const params = useLocalSearchParams();
+  const hydrated = useHydrated();
+  const { from, to, pax, directOnly } = fromParams(hydrated ? params : {});
+  const known = !!place(from) && !!place(to) && from !== to;
   const months = nextMonths(12);
-  const [month, setMonth] = useState(p.month && months.includes(p.month) ? p.month : months[0]);
+  const [picked, setMonth] = useState<string | null>(null);
+  const month = picked ?? (hydrated ? months.find((m) => m === params.month) : undefined) ?? months[0];
   const [data, setData] = useState<CalendarResponse | null>(null);
   const idx = months.indexOf(month);
   const today = todayPH();
 
   useEffect(() => {
-    if (!from || !to) return;
+    if (!known) return;
     let live = true;
     setData(null);
-    fetchCalendar(from, to, month).then((d) => live && setData(d));
+    fetchCalendar(from, to, month, directOnly).then((d) => live && setData(d));
     return () => {
       live = false;
     };
-  }, [from, to, month]);
+  }, [known, from, to, month, directOnly]);
 
   const prices = new Map((data?.days ?? []).map((d) => [d.date, d.price]));
   const values = [...prices.values()];
   const lo = Math.min(...values);
   const hi = Math.max(...values);
+  const best = [...prices].find(([, v]) => v === lo)?.[0] ?? '';
   const tone = (v: number) => {
     if (!values.length || hi === lo) return C.goodSoft;
     const r = (v - lo) / (hi - lo);
@@ -60,55 +64,62 @@ export default function PriceCalendar() {
         </>
       }
     >
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Pressable accessibilityRole="button" onPress={() => setMonth(months[idx - 1])} disabled={idx <= 0} hitSlop={10} accessibilityLabel={t('Previous month')}>
-          <Icon name="chevron-back" color={idx <= 0 ? C.line : C.primary} />
-        </Pressable>
-        <Text style={s.month}>{monthLabel(month)}</Text>
-        <Pressable accessibilityRole="button" onPress={() => setMonth(months[idx + 1])} disabled={idx >= months.length - 1} hitSlop={10} accessibilityLabel={t('Next month')}>
-          <Icon name="chevron-forward" color={idx >= months.length - 1 ? C.line : C.primary} />
-        </Pressable>
-      </Row>
-      {data && <SampleBadge show={data.sample} />}
-      <Card style={{ padding: 8, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-        <View style={s.row}>
-          {WEEK.map((w) => (
-            <Text key={w} style={s.week}>
-              {t(w)}
-            </Text>
-          ))}
-        </View>
-        {!data ? (
-          <Loading />
-        ) : (
-          <View style={s.row}>
-            {cells.map((d, i) => {
-              if (!d) return <View key={i} style={s.cell} />;
-              const v = prices.get(d);
-              const past = d < today;
-              return (
-                <Pressable
-                  key={d}
-                  disabled={past}
-                  onPress={() => router.push(resultsHref({ from, to, depart: d, pax: { adults: Number(p.a) || 1, kids: 0, infants: 0 } }))}
-                  style={[s.cell, v != null && !past && { backgroundColor: tone(v) }, v === lo && { borderWidth: 2, borderColor: C.good }]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${d}${v ? `, ${peso(v)}` : ''}`}
-                >
-                  <Text style={[s.num, past && { color: C.line }]}>{Number(d.slice(8))}</Text>
-                  {v != null && !past && <Text style={s.price}>{v >= 10000 ? `${(v / 1000).toFixed(0)}k` : `${(v / 1000).toFixed(1)}k`}</Text>}
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-      </Card>
-      {data && values.length > 0 && (
-        <P muted small>
-          {t('Cheapest day: {price}. Green is cheaper, orange is pricier. One-way, one adult. Tap a day to see fares.', { price: peso(lo) })}
-        </P>
+      {hydrated && !known ? (
+        <Empty icon="alert-circle-outline" title={t('We do not know this route.')} action={<Button label={t('Search flights')} onPress={() => router.replace('/')} />} />
+      ) : (
+        <>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Pressable accessibilityRole="button" onPress={() => setMonth(months[idx - 1])} disabled={idx <= 0} hitSlop={10} accessibilityLabel={t('Previous month')}>
+              <Icon name="chevron-back" color={idx <= 0 ? C.line : C.primary} />
+            </Pressable>
+            <H style={s.month}>{hydrated ? monthLabel(month) : ' '}</H>
+            <Pressable accessibilityRole="button" onPress={() => setMonth(months[idx + 1])} disabled={idx >= months.length - 1} hitSlop={10} accessibilityLabel={t('Next month')}>
+              <Icon name="chevron-forward" color={idx >= months.length - 1 ? C.line : C.primary} />
+            </Pressable>
+          </Row>
+          <Announce text={!hydrated ? '' : !data ? t('Finding fares…') : values.length ? `${monthLabel(month)}. ${t('Cheapest day: {date}, {price}.', { date: day(best), price: peso(lo) })}` : t('No recent prices for this month. Try the next one.')} />
+          {data && <SampleBadge show={data.sample} />}
+          <Card style={{ padding: 8, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+            <View style={s.row} aria-hidden>
+              {WEEK.map((w) => (
+                <Text key={w} style={s.week}>
+                  {t(w)}
+                </Text>
+              ))}
+            </View>
+            {!data ? (
+              <Loading />
+            ) : (
+              <View style={s.row}>
+                {cells.map((d, i) => {
+                  if (!d) return <View key={i} style={s.cell} />;
+                  const v = prices.get(d);
+                  const past = d < today;
+                  return (
+                    <Pressable
+                      key={d}
+                      disabled={past}
+                      onPress={() => router.push(resultsHref({ from, to, depart: d, pax, directOnly }))}
+                      style={[s.cell, v != null && !past && { backgroundColor: tone(v) }, v === lo && { borderWidth: 2, borderColor: C.good }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={[day(d), v ? peso(v) : t('no data'), v != null && v === lo ? t('Cheapest') : '', v && data.sample ? t('sample price') : ''].filter(Boolean).join(', ')}
+                    >
+                      <Text style={[s.num, past && { color: C.line }]}>{Number(d.slice(8))}</Text>
+                      {v != null && !past && <Text style={s.price}>{v >= 10000 ? `${(v / 1000).toFixed(0)}k` : `${(v / 1000).toFixed(1)}k`}</Text>}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+          </Card>
+          {data && values.length > 0 && (
+            <P muted small>
+              {t('Cheapest day: {date}, {price}. Green is cheaper, orange is pricier. One-way, one adult. Tap a day to see fares.', { date: day(best), price: peso(lo) })}
+            </P>
+          )}
+          {data && !values.length && <P muted>{t('No recent prices for this month. Try the next one.')}</P>}
+        </>
       )}
-      {data && !values.length && <P muted>{t('No recent prices for this month. Try the next one.')}</P>}
     </Page>
   );
 }

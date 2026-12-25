@@ -4,11 +4,12 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, Text, useColorScheme, View } from 'react-native';
+import { Platform, Pressable, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setLang, t } from '../i18n';
 import { installErrorReporting, reportError } from '../lib/report';
 import { registerServiceWorker } from '../lib/sw';
+import { useHydrated } from '../lib/useHydrated';
 import { useApp } from '../store/useApp';
 import { C, Scheme, setScheme } from '../theme';
 
@@ -19,13 +20,18 @@ export default function RootLayout() {
   // Load the icon font here so the static render registers it too: otherwise icons are
   // empty in the HTML but drawn on the client's first render, a hydration mismatch.
   useFonts(Ionicons.font);
+  const hydrated = useHydrated();
   const system = useColorScheme();
   const pref = useApp((s) => s.settings.theme);
   const lang = useApp((s) => s.settings.lang);
-  const scheme: Scheme = pref === 'system' ? (system === 'dark' ? 'dark' : 'light') : pref;
+  const scheme: Scheme = pref === 'system' ? (hydrated && system === 'dark' ? 'dark' : 'light') : pref;
   // Swap palette and language before anything below renders; the key re-renders the tree.
   setScheme(scheme);
   setLang(lang);
+  // Screen readers pick their voice from this.
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.lang = lang;
+  }, [lang]);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, primary: C.primary, background: C.bg, card: C.card, text: C.text, border: C.line } };
 

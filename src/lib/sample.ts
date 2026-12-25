@@ -1,3 +1,4 @@
+import { todayPH } from './dates';
 import { distanceKm, place } from './places';
 import type { Fare } from './types';
 
@@ -45,8 +46,9 @@ export function baseFare(from: string, to: string): number {
 
 export function sampleFares(opts: { from: string; to: string; depart: string; ret?: string; directOnly?: boolean; limit?: number }): Fare[] {
   const { from, to, depart, ret, directOnly, limit = 12 } = opts;
+  if (!place(from) || !place(to)) return []; // no made-up fares for made-up places
   const days = depart.length === 7 ? daysIn(depart) : [depart];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayPH();
   const base = baseFare(from, to);
   const km = distanceKm(from, to) ?? 2500;
   const cc = place(to)?.country === 'PH' ? place(from)?.country ?? 'PH' : place(to)?.country ?? '';
@@ -54,6 +56,7 @@ export function sampleFares(opts: { from: string; to: string; depart: string; re
   const out: Fare[] = [];
   for (const day of days) {
     if (day < today) continue;
+    if (ret && day.slice(0, ret.length) > ret) continue; // can't return before leaving
     const r = rand(`${from}${to}${day}${ret ?? ''}`);
     const count = days.length === 1 ? 6 : 1;
     for (let i = 0; i < count; i++) {
@@ -64,7 +67,7 @@ export function sampleFares(opts: { from: string; to: string; depart: string; re
       let minutes = flyMin + stops * (90 + Math.round(r() * 180));
       let returnAt: string | undefined;
       if (ret) {
-        const back = ret.length === 7 ? addDays(day, 4 + Math.floor(r() * 4)) : ret;
+        const back = ret.length === 7 ? backIn(ret, day, 4 + Math.floor(r() * 4)) : ret;
         returnAt = `${back}T${hhmm(r)}:00+08:00`;
         price *= 1.8;
         minutes *= 2;
@@ -85,6 +88,13 @@ export function sampleFares(opts: { from: string; to: string; depart: string; re
     }
   }
   return out.sort((a, b) => a.price - b.price).slice(0, days.length === 1 ? limit : 31);
+}
+
+/** A return `nights` after `day`, moved into the month asked for when it falls outside it. */
+function backIn(month: string, day: string, nights: number): string {
+  const back = addDays(day, nights);
+  if (back.slice(0, 7) === month) return back;
+  return back < month ? `${month}-0${nights}` : daysIn(month).at(-1)!;
 }
 
 function hhmm(r: () => number) {

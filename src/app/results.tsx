@@ -3,30 +3,35 @@ import Head from 'expo-router/head';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BookSheet, FareCard, airline } from '../components/FareCard';
-import { Bar, Button, Chip, Empty, Icon, Loading, P, Page, Row, SampleBadge, Wrap } from '../components/ui';
+import { Announce, Bar, Button, Chip, Empty, Icon, Loading, P, Page, Row, SampleBadge, Wrap } from '../components/ui';
 import { t } from '../i18n';
 import { fetchFares } from '../lib/api';
 import { SortBy, airlinesIn, cheapest, filterFares, sortFares, validateSearch } from '../lib/fares';
 import { ago, day, monthLabel, todayPH } from '../lib/format';
-import { fromParams } from '../lib/nav';
+import { fromParams, toParams } from '../lib/nav';
 import { cityName } from '../lib/places';
+import { useHydrated } from '../lib/useHydrated';
 import type { Fare, FaresResponse } from '../lib/types';
 import { savedId, useApp } from '../store/useApp';
 import { C } from '../theme';
 
 export default function Results() {
   const params = useLocalSearchParams();
-  const q = useMemo(() => fromParams(params), [JSON.stringify(params)]);
-  const problem = q.from ? validateSearch(q, todayPH()) : null;
+  const hydrated = useHydrated();
+  const q = useMemo(() => fromParams(hydrated ? params : {}), [hydrated, JSON.stringify(params)]);
+  const problem = hydrated ? validateSearch(q, todayPH()) : null;
   const [data, setData] = useState<FaresResponse | null>(null);
   const [sort, setSort] = useState<SortBy>('price');
-  const [maxStops, setMaxStops] = useState<number | undefined>(q.directOnly ? 0 : undefined);
+  const [maxStops, setMaxStops] = useState<number | undefined>();
   const [only, setOnly] = useState<string[]>([]);
   const [book, setBook] = useState<Fare | null>(null);
   const saved = useApp((s) => s.saved.some((x) => x.id === savedId(q)));
   const toggleSaved = useApp((s) => s.toggleSaved);
 
   useEffect(() => {
+    // Filters belong to one search: "Allow stops" must not leave "Direct only" on.
+    setMaxStops(q.directOnly ? 0 : undefined);
+    setOnly([]);
     if (!q.from || problem) return;
     let live = true;
     setData(null);
@@ -55,8 +60,8 @@ export default function Results() {
             subtitle={[when, q.ret ? t('round trip') : t('one-way'), q.pax.adults + q.pax.kids + q.pax.infants > 1 ? t('{n} travelers', { n: q.pax.adults + q.pax.kids + q.pax.infants }) : ''].filter(Boolean).join(' · ')}
             onBack={back}
             right={
-              q.from ? (
-                <Pressable onPress={() => toggleSaved(q, best?.price)} hitSlop={10} accessibilityRole="button" accessibilityLabel={saved ? t('Remove from saved') : t('Save search')}>
+              q.from && !problem ? (
+                <Pressable onPress={() => toggleSaved(q, data && best ? { lastPrice: best.price, checkedAt: data.checkedAt, sample: data.sample } : undefined)} hitSlop={10} accessibilityRole="button" accessibilityLabel={saved ? t('Remove from saved') : t('Save search')}>
                   <Icon name={saved ? 'bookmark' : 'bookmark-outline'} color={C.onColor} size={22} />
                 </Pressable>
               ) : undefined
@@ -65,7 +70,10 @@ export default function Results() {
         </>
       }
     >
-      {!q.from ? (
+      <Announce
+        text={!hydrated || problem ? '' : !data ? t('Finding fares…') : !data.fares.length ? t('No recent prices for this route') : !list.length ? t('No fares match these filters') : t(data.sample ? '{n} sample fares' : '{n} fares', { n: list.length })}
+      />
+      {!hydrated ? (
         <Loading />
       ) : problem ? (
         <Empty icon="alert-circle-outline" title={t(problem)} action={<Button label={t('Change search')} onPress={back} />} />
@@ -76,11 +84,11 @@ export default function Results() {
           <SampleBadge show={data.sample} />
           <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
             <P muted small>
-              {data.fares.length ? t('{n} fares · updated {ago}', { n: data.fares.length, ago: ago(data.checkedAt) }) : ''}
+              {!data.fares.length ? '' : data.sample ? t('{n} sample fares', { n: data.fares.length }) : t('{n} fares · updated {ago}', { n: data.fares.length, ago: ago(data.checkedAt) })}
             </P>
             {!!q.to && (
               <Pressable
-                onPress={() => router.push({ pathname: '/calendar', params: { from: q.from, to: q.to, month: q.depart.slice(0, 7), a: String(q.pax.adults) } })}
+                onPress={() => router.push({ pathname: '/calendar', params: { ...toParams(q), month: q.depart.slice(0, 7) } })}
                 style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}
                 accessibilityRole="button"
               >
@@ -123,16 +131,18 @@ export default function Results() {
           ) : (
             <View style={{ gap: 14 }}>
               {list.map((f, i) => (
-                <FareCard key={`${f.departAt}${f.airline}${f.price}${i}`} fare={f} pax={q.pax} checkedAt={data.checkedAt} badge={f === best ? t('Cheapest') : undefined} onPress={() => setBook(f)} />
+                <FareCard key={`${f.departAt}${f.airline}${f.price}${i}`} fare={f} pax={q.pax} checkedAt={data.checkedAt} sample={data.sample} badge={f === best ? t('Cheapest') : undefined} onPress={() => setBook(f)} />
               ))}
             </View>
           )}
           <P muted small>
-            {t('Prices are for one adult, in pesos, from recent searches, and can change. Totals for groups are estimates. You book and pay on the site you choose.')}
+            {data.sample
+              ? t('These prices are made up to show how Lipad works. The booking sites show the real ones.')
+              : t('Prices are for one adult, in pesos, from recent searches, and can change. Totals for groups are estimates. You book and pay on the site you choose.')}
           </P>
         </>
       )}
-      <BookSheet fare={book} pax={q.pax} onClose={() => setBook(null)} />
+      <BookSheet fare={book} sample={!!data?.sample} pax={q.pax} onClose={() => setBook(null)} />
     </Page>
   );
 }

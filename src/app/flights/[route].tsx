@@ -9,6 +9,7 @@ import { fetchCalendar } from '../../lib/api';
 import { duration, monthLabel, nextMonths, peso } from '../../lib/format';
 import { resultsHref } from '../../lib/nav';
 import { cityName, countryName, distanceKm, isDomestic, place } from '../../lib/places';
+import { useHydrated } from '../../lib/useHydrated';
 import { C, themed } from '../../theme';
 
 /** Pre-built at export time for each popular route, so search engines can index them. */
@@ -27,6 +28,7 @@ export default function RoutePage() {
   const km = distanceKm(from, to);
   const flyMins = km ? Math.round((km / 780) * 60 + 35) : undefined;
   const months = nextMonths(4);
+  const hydrated = useHydrated();
   const [best, setBest] = useState<MonthBest[] | null>(null);
 
   useEffect(() => {
@@ -72,13 +74,14 @@ export default function RoutePage() {
                 const row = best?.find((x) => x.month === m);
                 return (
                   <Pressable key={m} onPress={() => router.push({ pathname: '/calendar', params: { from, to, month: m } })} style={s.month} accessibilityRole="link">
-                    <Text style={s.mName}>{monthLabel(m)}</Text>
+                    <Text style={s.mName}>{hydrated ? monthLabel(m) : ''}</Text>
                     <Text style={s.mPrice}>{!best ? '…' : row?.price ? peso(row.price) : t('no data')}</Text>
+                    {!!row?.price && row.sample && <Text style={s.mName}>{t('sample price')}</Text>}
                   </Pressable>
                 );
               })}
             </View>
-            <P muted small>{t('One-way, one adult, lowest fare travelers found recently.')}</P>
+            {!!best && !best.some((x) => x.sample) && <P muted small>{t('One-way, one adult, lowest fare travelers found recently.')}</P>}
           </Card>
           <Card>
             <H>{t('About this route')}</H>

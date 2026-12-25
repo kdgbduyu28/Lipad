@@ -11,8 +11,9 @@ import { fetchPopular } from '../../lib/api';
 import { day, monthLabel, nextMonths, peso } from '../../lib/format';
 import { resultsHref, routeSlug } from '../../lib/nav';
 import { cityName } from '../../lib/places';
+import { useHydrated } from '../../lib/useHydrated';
 import type { FaresResponse } from '../../lib/types';
-import { useApp } from '../../store/useApp';
+import { savedId, useApp } from '../../store/useApp';
 import { C, themed } from '../../theme';
 
 export default function Home() {
@@ -21,6 +22,7 @@ export default function Home() {
   const recent = useApp((s) => s.recent);
   const clearRecent = useApp((s) => s.clearRecent);
   const month = nextMonths(2)[1];
+  const hydrated = useHydrated();
   const [deals, setDeals] = useState<FaresResponse | null>(null);
 
   useEffect(() => {
@@ -48,7 +50,9 @@ export default function Home() {
         <View style={[ui.column, { paddingHorizontal: 16, gap: 6 }]}>
           <Row>
             <Icon name="paper-plane" color={C.onColor} size={22} />
-            <Text style={s.brand}>Lipad</Text>
+            <H level={1} style={s.brand}>
+              Lipad
+            </H>
           </Row>
           <Text style={s.tagline}>{t('Find cheap flights and trips that fit your budget.')}</Text>
         </View>
@@ -71,13 +75,13 @@ export default function Home() {
           <View style={{ gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <H>{t('Recent searches')}</H>
-              <Pressable accessibilityRole="button" onPress={clearRecent} hitSlop={8}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Clear recent searches')} onPress={clearRecent} hitSlop={8}>
                 <Text style={s.link}>{t('Clear')}</Text>
               </Pressable>
             </Row>
             <Wrap>
               {recent.map((q) => (
-                <Link key={`${q.from}${q.to}${q.depart}${q.ret}`} href={resultsHref(q)} asChild>
+                <Link key={savedId(q)} href={resultsHref(q)} asChild>
                   <Pressable accessibilityRole="link" style={s.recent}>
                     <Text style={s.recentTitle}>
                       {q.from} → {q.to}
@@ -91,7 +95,7 @@ export default function Home() {
         )}
 
         <View style={{ gap: 10 }}>
-          <H>{t('Cheapest from {city} in {month}', { city: cityName(home), month: monthLabel(month) })}</H>
+          <H>{hydrated ? t('Cheapest from {city} in {month}', { city: cityName(home), month: monthLabel(month) }) : t('Cheapest from {city}', { city: cityName(home) })}</H>
           <SampleBadge show={!!deals?.sample} />
           {!deals ? (
             <P muted>{t('Loading deals…')}</P>
@@ -105,7 +109,10 @@ export default function Home() {
                     <Text style={s.dealCity} numberOfLines={1}>
                       {cityName(f.to)}
                     </Text>
-                    <Text style={s.dealMeta}>{day(f.departAt)}</Text>
+                    <Text style={s.dealMeta}>
+                      {day(f.departAt)}
+                      {f.returnAt ? ` · ${t('round trip')}` : ''}
+                    </Text>
                     <Text style={s.dealPrice}>{peso(f.price)}</Text>
                   </Pressable>
                 </Link>
@@ -113,7 +120,9 @@ export default function Home() {
             </View>
           )}
           <P muted small>
-            {t('One-way, one adult, seen recently by travelers. Tap to see dates and booking sites.')}
+            {deals?.sample
+              ? t('Made-up prices for one adult. Tap to see dates and booking sites.')
+              : t('One-way, one adult, seen recently by travelers. Tap to see dates and booking sites.')}
           </P>
         </View>
 
