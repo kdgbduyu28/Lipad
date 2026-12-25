@@ -51,13 +51,13 @@ export function SearchForm() {
         {round && <DateField label={t('Return')} value={q.ret ?? ''} min={q.depart.length === 7 ? `${q.depart}-01` : q.depart || undefined} onChange={(ret) => set({ ret })} />}
       </Row>
       <Row>
-        <Pressable onPress={() => setPaxOpen(true)} style={s.pax} accessibilityRole="button">
+        <Pressable onPress={() => setPaxOpen(true)} style={s.pax} accessibilityRole="button" accessibilityLabel={`${t('Who is flying?')} ${n === 1 ? t('1 traveler') : t('{n} travelers', { n })}`}>
           <Icon name="people-outline" size={18} color={C.muted} />
           <Text style={s.paxText}>{n === 1 ? t('1 traveler') : t('{n} travelers', { n })}</Text>
         </Pressable>
         <Chip label={t('Direct only')} icon="flash-outline" on={!!q.directOnly} onPress={() => set({ directOnly: !q.directOnly })} />
       </Row>
-      {problem && (q.to || q.depart) ? <Text style={s.problem}>{t(problem)}</Text> : null}
+      {problem && (q.to || q.depart) ? <Text style={s.problem} accessibilityRole="alert">{t(problem)}</Text> : null}
       <Button label={t('Search flights')} icon="search" onPress={go} disabled={!!problem} />
       <Sheet open={paxOpen} title={t('Who is flying?')} onClose={() => setPaxOpen(false)}>
         <Stepper label={t('Adults')} hint={t('12 and up')} value={q.pax.adults} min={1} onChange={(adults) => set({ pax: { ...q.pax, adults, infants: Math.min(q.pax.infants, adults) } })} />

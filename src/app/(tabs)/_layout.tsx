@@ -30,7 +30,7 @@ export default function TabLayout() {
       <Tabs.Screen name="plan" options={{ title: t('Plan a trip'), tabBarIcon: icon('wallet', 'wallet-outline') }} />
       <Tabs.Screen
         name="saved"
-        options={{ title: t('Saved'), tabBarIcon: icon('bookmark', 'bookmark-outline'), tabBarBadge: saved || undefined, tabBarBadgeStyle: { backgroundColor: C.accent, fontSize: 10 } }}
+        options={{ title: t('Saved'), tabBarIcon: icon('bookmark', 'bookmark-outline'), tabBarBadge: saved || undefined, tabBarBadgeStyle: { backgroundColor: C.badge, color: C.onColor, fontSize: 10 } }}
       />
       <Tabs.Screen name="settings" options={{ title: t('Settings'), tabBarIcon: icon('settings', 'settings-outline') }} />
     </Tabs>

@@ -50,7 +50,9 @@ export default function Home() {
         <View style={[ui.column, { paddingHorizontal: 16, gap: 6 }]}>
           <Row>
             <Icon name="paper-plane" color={C.onColor} size={22} />
-            <Text style={s.brand}>Lipad</Text>
+            <H level={1} style={s.brand}>
+              Lipad
+            </H>
           </Row>
           <Text style={s.tagline}>{t('Find cheap flights and trips that fit your budget.')}</Text>
         </View>
@@ -73,7 +75,7 @@ export default function Home() {
           <View style={{ gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <H>{t('Recent searches')}</H>
-              <Pressable accessibilityRole="button" onPress={clearRecent} hitSlop={8}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Clear recent searches')} onPress={clearRecent} hitSlop={8}>
                 <Text style={s.link}>{t('Clear')}</Text>
               </Pressable>
             </Row>

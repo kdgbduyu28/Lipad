@@ -2,7 +2,7 @@ import { Link, router } from 'expo-router';
 import Head from 'expo-router/head';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bar, Button, Card, Empty, Icon, P, Page, Row, SampleBadge } from '../../components/ui';
+import { Announce, Bar, Button, Card, Empty, Icon, P, Page, Row, SampleBadge } from '../../components/ui';
 import { t } from '../../i18n';
 import { fetchFares } from '../../lib/api';
 import { cheapest } from '../../lib/fares';
@@ -17,6 +17,7 @@ export default function Saved() {
   const update = useApp((s) => s.updateSaved);
   const remove = useApp((s) => s.removeSaved);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
 
   const refresh = async () => {
     setBusy(true);
@@ -28,6 +29,7 @@ export default function Saved() {
       if (best) update(sv.id, best.price, r.checkedAt, r.sample);
     }
     setBusy(false);
+    setDone(true);
   };
 
   return (
@@ -50,13 +52,14 @@ export default function Saved() {
         />
       ) : (
         <>
+          <Announce text={busy ? t('Checking prices…') : done ? t('Prices checked') : ''} />
           <SampleBadge show={saved.some((sv) => sv.lastPrice != null && !!sv.sample)} />
           <Button kind="soft" icon="refresh" label={busy ? t('Checking prices…') : t('Check prices now')} onPress={refresh} loading={busy} />
           {saved.map((sv) => {
             const diff = sv.lastPrice != null && sv.prevPrice != null ? sv.lastPrice - sv.prevPrice : 0;
             const past = sv.q.depart < todayPH().slice(0, sv.q.depart.length);
             return (
-              <Card key={sv.id} style={past ? { opacity: 0.55 } : undefined}>
+              <Card key={sv.id} style={past ? { backgroundColor: C.surface } : undefined}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Link href={resultsHref(sv.q)} asChild>
                     <Pressable style={{ flex: 1 }} accessibilityRole="link">
@@ -74,15 +77,15 @@ export default function Saved() {
                     {sv.lastPrice != null && <Text style={s.price}>{peso(sv.lastPrice)}</Text>}
                     {sv.lastPrice != null && sv.sample && <Text style={s.meta}>{t('sample price')}</Text>}
                     {diff !== 0 && (
-                      <Row gap={4}>
+                      <View accessibilityRole="image" accessibilityLabel={t(diff < 0 ? '{price} cheaper than before' : '{price} more than before', { price: peso(Math.abs(diff)) })} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                         <Icon name={diff < 0 ? 'trending-down' : 'trending-up'} size={16} color={diff < 0 ? C.good : C.bad} />
                         <Text style={{ color: diff < 0 ? C.good : C.bad, fontSize: 13, fontWeight: '700' }}>{peso(Math.abs(diff))}</Text>
-                      </Row>
+                      </View>
                     )}
                     {sv.checkedAt && <Text style={s.meta}>{t('checked {ago}', { ago: ago(sv.checkedAt) })}</Text>}
                   </View>
                 </Row>
-                <Pressable onPress={() => remove(sv.id)} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
+                <Pressable onPress={() => remove(sv.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${t('Remove')} ${cityName(sv.q.from)} → ${cityName(sv.q.to)}`} style={{ alignSelf: 'flex-start' }}>
                   <Text style={s.remove}>{t('Remove')}</Text>
                 </Pressable>
               </Card>

@@ -4,7 +4,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, Text, useColorScheme, View } from 'react-native';
+import { Platform, Pressable, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setLang, t } from '../i18n';
 import { installErrorReporting, reportError } from '../lib/report';
@@ -28,6 +28,10 @@ export default function RootLayout() {
   // Swap palette and language before anything below renders; the key re-renders the tree.
   setScheme(scheme);
   setLang(lang);
+  // Screen readers pick their voice from this.
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.lang = lang;
+  }, [lang]);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   const navTheme = { ...base, colors: { ...base.colors, primary: C.primary, background: C.bg, card: C.card, text: C.text, border: C.line } };
 

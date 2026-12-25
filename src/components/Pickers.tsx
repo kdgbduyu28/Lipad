@@ -1,23 +1,24 @@
-import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n';
 import { returnsBefore } from '../lib/dates';
 import { day, monthLabel, nextMonths, todayPH } from '../lib/format';
 import { PH_HOMES, Place, cityName, countryName, place, searchPlaces } from '../lib/places';
 import { C, themed } from '../theme';
-import { Chip, Icon, Wrap } from './ui';
+import { Announce, Chip, H, Icon, Wrap, chosen } from './ui';
 
 /** Full-screen sheet with a title and close button. */
-export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ open, title, onClose, onClosed, children }: { open: boolean; title: string; onClose: () => void; onClosed?: () => void; children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={open} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={open} animationType="slide" transparent onRequestClose={onClose} onDismiss={onClosed} {...({ 'aria-label': title } as object)}>
       <View style={s.backdrop}>
-        <Pressable accessibilityRole="button" style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t('Close')} />
+        {/* For taps only, so not a button that could take the focus: Close and Escape do the same. */}
+        <View style={{ flex: 1 }} onStartShouldSetResponder={() => true} onResponderRelease={onClose} aria-hidden />
         <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
           <View style={s.sheetHead}>
-            <Text style={s.sheetTitle}>{title}</Text>
+            <H style={s.sheetTitle}>{title}</H>
             <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Close')}>
               <Icon name="close" size={24} color={C.muted} />
             </Pressable>
@@ -33,6 +34,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
 export function PlaceField({ label, value, onChange, exclude }: { label: string; value: string; onChange: (code: string) => void; exclude?: string }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
+  const field = useRef<View>(null);
   const results = useMemo(() => (q ? searchPlaces(q, 12) : PH_HOMES.map((c) => place(c)).filter((p): p is Place => !!p)), [q]);
   const pick = (code: string) => {
     onChange(code);
@@ -41,13 +43,14 @@ export function PlaceField({ label, value, onChange, exclude }: { label: string;
   };
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={s.field} accessibilityRole="button" accessibilityLabel={`${label}: ${value ? cityName(value) : t('choose')}`}>
+      <Pressable ref={field} onPress={() => setOpen(true)} style={s.field} accessibilityRole="button" accessibilityLabel={`${label}: ${value ? cityName(value) : t('choose')}`}>
         <Text style={s.fieldLabel}>{label}</Text>
         <Text style={[s.fieldValue, !value && { color: C.faint }]} numberOfLines={1}>
           {value ? `${cityName(value)} · ${value}` : t('City or airport')}
         </Text>
       </Pressable>
-      <Sheet open={open} title={label} onClose={() => setOpen(false)}>
+      {/* The search box takes the focus as it opens, so the sheet can't tell where to give it back. */}
+      <Sheet open={open} title={label} onClose={() => setOpen(false)} onClosed={() => Platform.OS === 'web' && field.current?.focus()}>
         <View style={s.search}>
           <Icon name="search" size={18} color={C.muted} />
           <TextInput
@@ -55,12 +58,14 @@ export function PlaceField({ label, value, onChange, exclude }: { label: string;
             onChangeText={setQ}
             autoFocus
             placeholder={t('Type a city, airport or code')}
+            accessibilityLabel={`${label}: ${t('City or airport')}`}
             placeholderTextColor={C.faint}
             style={s.input}
             autoCorrect={false}
             autoCapitalize="none"
           />
         </View>
+        <Announce text={!q ? '' : results.length ? t('{n} places found', { n: results.length }) : t('No match. Try the city name or a 3-letter code.')} />
         {!q && <Text style={s.hint}>{t('Popular in the Philippines')}</Text>}
         <ScrollView style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled">
           {results
@@ -146,7 +151,7 @@ export function DateField({
             <Icon name="chevron-forward" color={idx === months.length - 1 ? C.line : C.primary} />
           </Pressable>
         </View>
-        <View style={s.week}>
+        <View style={s.week} aria-hidden>
           {WEEK.map((w, i) => (
             <Text key={i} style={s.weekDay}>
               {w}
@@ -170,6 +175,7 @@ export function DateField({
                 style={[s.cell, on && { backgroundColor: C.primary, borderRadius: 10 }]}
                 accessibilityRole="button"
                 accessibilityLabel={day(d)}
+                {...chosen(on)}
               >
                 <Text style={[s.dayNum, off && { color: C.line }, on && { color: C.onPrimary }]}>{Number(d.slice(8))}</Text>
                 {price != null && <Text style={[s.dayPrice, on && { color: C.onPrimary }]}>{Math.round(price / 100) / 10}k</Text>}
@@ -214,7 +220,7 @@ const s = themed(() => ({
   fieldLabel: { color: C.muted, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
   fieldValue: { color: C.text, fontSize: 16, fontWeight: '600', marginTop: 2 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surface, borderRadius: 12, paddingHorizontal: 12 },
-  input: { flex: 1, color: C.text, fontSize: 16, paddingVertical: 12, outlineStyle: 'none' } as object,
+  input: { flex: 1, color: C.text, fontSize: 16, paddingVertical: 12 },
   hint: { color: C.muted, fontSize: 13, paddingVertical: 4 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 10 },
   optTitle: { color: C.text, fontSize: 15, fontWeight: '600' },

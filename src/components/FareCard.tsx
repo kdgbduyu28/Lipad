@@ -134,7 +134,7 @@ const s = themed(() => ({
   from: { color: C.muted, fontSize: 11 },
   price: { color: C.primary, fontSize: 20, fontWeight: '800' },
   checked: { color: C.faint, fontSize: 11 },
-  badge: { position: 'absolute', top: -9, left: 12, backgroundColor: C.accent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  badge: { position: 'absolute', top: -9, left: 12, backgroundColor: C.badge, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   badgeText: { color: C.onColor, fontSize: 11, fontWeight: '700' },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: C.line },
   check: { color: C.primary, fontWeight: '700', fontSize: 13 },

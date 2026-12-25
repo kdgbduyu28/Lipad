@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bar, Button, Card, Empty, Icon, Loading, P, Page, Row, SampleBadge } from '../components/ui';
+import { Announce, Bar, Button, Card, Empty, H, Icon, Loading, P, Page, Row, SampleBadge } from '../components/ui';
 import { t } from '../i18n';
 import { fetchCalendar } from '../lib/api';
 import { day, monthLabel, nextMonths, peso, todayPH } from '../lib/format';
@@ -72,14 +72,15 @@ export default function PriceCalendar() {
             <Pressable accessibilityRole="button" onPress={() => setMonth(months[idx - 1])} disabled={idx <= 0} hitSlop={10} accessibilityLabel={t('Previous month')}>
               <Icon name="chevron-back" color={idx <= 0 ? C.line : C.primary} />
             </Pressable>
-            <Text style={s.month}>{hydrated ? monthLabel(month) : ''}</Text>
+            <H style={s.month}>{hydrated ? monthLabel(month) : ' '}</H>
             <Pressable accessibilityRole="button" onPress={() => setMonth(months[idx + 1])} disabled={idx >= months.length - 1} hitSlop={10} accessibilityLabel={t('Next month')}>
               <Icon name="chevron-forward" color={idx >= months.length - 1 ? C.line : C.primary} />
             </Pressable>
           </Row>
+          <Announce text={!hydrated ? '' : !data ? t('Finding fares…') : values.length ? `${monthLabel(month)}. ${t('Cheapest day: {date}, {price}.', { date: day(best), price: peso(lo) })}` : t('No recent prices for this month. Try the next one.')} />
           {data && <SampleBadge show={data.sample} />}
           <Card style={{ padding: 8, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-            <View style={s.row}>
+            <View style={s.row} aria-hidden>
               {WEEK.map((w) => (
                 <Text key={w} style={s.week}>
                   {t(w)}

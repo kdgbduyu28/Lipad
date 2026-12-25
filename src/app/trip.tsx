@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import Head from 'expo-router/head';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import { Bar, Button, Card, Empty, Icon, Loading, P, Page, Row, SampleBadge } from '../components/ui';
+import { Announce, Bar, Button, Card, Empty, H, Icon, Loading, P, Page, Row, SampleBadge } from '../components/ui';
 import { t } from '../i18n';
 import { fetchFares, fetchPopular } from '../lib/api';
 import { CURRENCY, Weather, pesoPer, weatherFor } from '../lib/extras';
@@ -83,6 +83,7 @@ export default function Trip() {
         </>
       }
     >
+      <Announce text={!rows ? t('Checking fares and costs…') : !rows.length ? t('No trips to show yet') : fits ? t('{n} trips fit your budget, most money left first.', { n: rows.length }) : t('Nothing fits {budget} yet', { budget: peso(plan.budget) })} />
       <SampleBadge show={sample} />
       {!rows ? (
         <Loading label={t('Checking fares and costs…')} />
@@ -92,7 +93,7 @@ export default function Trip() {
         <>
           {!fits && (
             <Card style={{ backgroundColor: C.warnSoft, borderColor: C.warnSoft }}>
-              <Text style={s.title}>{t('Nothing fits {budget} yet', { budget: peso(plan.budget) })}</Text>
+              <H style={s.title}>{t('Nothing fits {budget} yet', { budget: peso(plan.budget) })}</H>
               <P small>{t('These come closest. Try fewer nights, the tipid style, or another month.')}</P>
             </Card>
           )}
@@ -130,7 +131,7 @@ function TripCard({ r, plan, depart, sample }: { r: PlanResult; plan: NonNullabl
     <Card>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
-          <Text style={s.city}>{cityName(r.to)}</Text>
+          <H style={s.city}>{cityName(r.to)}</H>
           <Text style={s.meta}>{p ? countryName(p.country) : r.to}</Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
@@ -140,7 +141,8 @@ function TripCard({ r, plan, depart, sample }: { r: PlanResult; plan: NonNullabl
           </Text>
         </View>
       </Row>
-      <View style={s.bar}>
+      {/* The total and what is left, above, say the same in words. */}
+      <View style={s.bar} aria-hidden>
         <View style={[s.barFill, { width: `${pct}%` as `${number}%`, backgroundColor: r.fits ? C.good : C.bad }]} />
       </View>
       <Row gap={6}>

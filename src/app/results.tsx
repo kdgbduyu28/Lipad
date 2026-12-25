@@ -3,7 +3,7 @@ import Head from 'expo-router/head';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BookSheet, FareCard, airline } from '../components/FareCard';
-import { Bar, Button, Chip, Empty, Icon, Loading, P, Page, Row, SampleBadge, Wrap } from '../components/ui';
+import { Announce, Bar, Button, Chip, Empty, Icon, Loading, P, Page, Row, SampleBadge, Wrap } from '../components/ui';
 import { t } from '../i18n';
 import { fetchFares } from '../lib/api';
 import { SortBy, airlinesIn, cheapest, filterFares, sortFares, validateSearch } from '../lib/fares';
@@ -70,6 +70,9 @@ export default function Results() {
         </>
       }
     >
+      <Announce
+        text={!hydrated || problem ? '' : !data ? t('Finding fares…') : !data.fares.length ? t('No recent prices for this route') : !list.length ? t('No fares match these filters') : t(data.sample ? '{n} sample fares' : '{n} fares', { n: list.length })}
+      />
       {!hydrated ? (
         <Loading />
       ) : problem ? (

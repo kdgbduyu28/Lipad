@@ -3,7 +3,7 @@ import Head from 'expo-router/head';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { PlaceField } from '../../components/Pickers';
-import { Bar, Button, Card, Chip, H, P, Page, Row, Stepper, Wrap } from '../../components/ui';
+import { Announce, Bar, Button, Card, Chip, H, P, Page, Row, Stepper, Wrap } from '../../components/ui';
 import type { Style } from '../../data/spending';
 import { t } from '../../i18n';
 import { day, monthLabel, nextMonths, peso, todayPH } from '../../lib/format';
@@ -48,7 +48,8 @@ export default function Plan() {
         </>
       }
     >
-      <View style={s.progress}>
+      <Announce text={step ? t('Step {n} of {total}: {name}', { n: step + 1, total: STEPS.length, name: t(STEPS[step]) }) : ''} />
+      <View style={s.progress} aria-hidden>
         <View style={[s.fill, { width: `${((step + 1) / STEPS.length) * 100}%` as `${number}%` }]} />
       </View>
 
@@ -66,7 +67,7 @@ export default function Plan() {
             <H>{t('What is your budget for the whole trip?')}</H>
             <P muted small>{t('Flights, place to stay, food and getting around, for everyone going.')}</P>
             <View style={s.money}>
-              <Text style={s.peso}>₱</Text>
+              <Text style={s.peso} aria-hidden>₱</Text>
               <TextInput
                 value={p.budget ? String(p.budget) : ''}
                 onChangeText={(v) => set({ budget: Math.min(10_000_000, Number(v.replace(/\D/g, '')) || 0) })}
@@ -163,5 +164,5 @@ const s = themed(() => ({
   fill: { height: 6, backgroundColor: C.accent },
   money: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 12, paddingHorizontal: 14 },
   peso: { color: C.muted, fontSize: 22, fontWeight: '700' },
-  moneyInput: { flex: 1, color: C.text, fontSize: 26, fontWeight: '800', paddingVertical: 10, paddingHorizontal: 8, outlineStyle: 'none' } as object,
+  moneyInput: { flex: 1, color: C.text, fontSize: 26, fontWeight: '800', paddingVertical: 10, paddingHorizontal: 8 },
 }));

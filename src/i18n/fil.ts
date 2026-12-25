@@ -11,6 +11,7 @@ export const fil: Record<string, string> = {
   Done: 'Tapos na',
   Clear: 'Burahin',
   Remove: 'Alisin',
+  'Loading…': 'Naglo-load…',
 
   // Home and search
   'Lipad: cheap flights from the Philippines': 'Lipad: murang flights mula Pilipinas',
@@ -26,6 +27,7 @@ export const fil: Record<string, string> = {
   'Popular in the Philippines': 'Sikat sa Pilipinas',
   'all airports': 'lahat ng airport',
   'No match. Try the city name or a 3-letter code.': 'Walang tugma. Subukan ang pangalan ng lungsod o 3-letrang code.',
+  '{n} places found': '{n} lugar ang nakita',
   'Swap from and to': 'Pagpalitin ang mula at papunta',
   'Pick a date': 'Pumili ng petsa',
   'Any day in {month}': 'Kahit anong araw sa {month}',
@@ -49,6 +51,7 @@ export const fil: Record<string, string> = {
   'Under 2, on a lap, about 10% of the fare': 'Wala pang 2, kandong, mga 10% ng pamasahe',
   'Where can I go with my budget?': 'Saan ako puwedeng pumunta sa budget ko?',
   'Answer a few questions and see trips that fit, flights and spending money included.': 'Sagutin ang ilang tanong at makita ang mga biyaheng swak, kasama na ang flights at gastos.',
+  'Clear recent searches': 'Burahin ang mga hinanap kamakailan',
   'Recent searches': 'Mga hinanap kamakailan',
   'Cheapest from {city} in {month}': 'Pinakamura mula {city} sa {month}',
   'Cheapest from {city}': 'Pinakamura mula {city}',
@@ -72,6 +75,7 @@ export const fil: Record<string, string> = {
 
   // Results
   'Finding fares…': 'Hinahanap ang pamasahe…',
+  '{n} fares': '{n} pamasahe',
   '{n} fares · updated {ago}': '{n} pamasahe · na-update {ago}',
   'Price calendar': 'Kalendaryo ng presyo',
   Cheapest: 'Pinakamura',
@@ -134,6 +138,7 @@ export const fil: Record<string, string> = {
   Sat: 'Sab',
   'Cheapest day: {date}, {price}. Green is cheaper, orange is pricier. One-way, one adult. Tap a day to see fares.':
     'Pinakamurang araw: {date}, {price}. Berde ang mas mura, kahel ang mas mahal. One-way, isang matanda. I-tap ang araw para makita ang pamasahe.',
+  'Cheapest day: {date}, {price}.': 'Pinakamurang araw: {date}, {price}.',
   'No recent prices for this month. Try the next one.': 'Walang bagong presyo ngayong buwan. Subukan ang susunod.',
 
   // Planner
@@ -211,6 +216,9 @@ export const fil: Record<string, string> = {
   'Nothing saved yet': 'Wala pang naka-save',
   'Tap the bookmark on any search to keep it here and check its price later.': 'I-tap ang bookmark sa kahit anong hinanap para itabi rito at silipin ang presyo mamaya.',
   'Check prices now': 'Tingnan ang presyo ngayon',
+  'Prices checked': 'Natingnan na ang mga presyo',
+  '{price} cheaper than before': 'mas mura ng {price} kaysa dati',
+  '{price} more than before': 'mas mahal ng {price} kaysa dati',
   'Checking prices…': 'Tinitingnan ang presyo…',
   'checked {ago}': 'tiningnan {ago}',
   'date passed': 'lumipas na',
