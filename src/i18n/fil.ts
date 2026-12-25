@@ -61,6 +61,7 @@ export const fil: Record<string, string> = {
   'Pick a place from the list.': 'Pumili ng lugar mula sa listahan.',
   'From and to are the same place.': 'Pareho ang mula at papunta.',
   'Pick a departure date or month.': 'Pumili ng petsa o buwan ng alis.',
+  'Pick a return date or month.': 'Pumili ng petsa o buwan ng balik.',
   'That departure date has passed.': 'Lumipas na ang petsang iyan.',
   'That month has passed.': 'Lumipas na ang buwang iyan.',
   'Return comes before departure.': 'Nauna ang balik sa alis.',

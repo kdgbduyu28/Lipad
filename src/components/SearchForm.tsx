@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { t } from '../i18n';
+import { returnsBefore } from '../lib/dates';
 import { travellers, validateSearch } from '../lib/fares';
 import { todayPH } from '../lib/format';
 import { resultsHref } from '../lib/nav';
@@ -14,10 +15,12 @@ export function SearchForm() {
   const q = useApp((s) => s.draft);
   const set = useApp((s) => s.setDraft);
   const addRecent = useApp((s) => s.addRecent);
-  const [round, setRound] = useState(!!q.ret);
+  // Until someone taps a choice, follow the saved draft, which loads after the first render.
+  const [choice, setRound] = useState<boolean | null>(null);
+  const round = choice ?? !!q.ret;
   const [paxOpen, setPaxOpen] = useState(false);
   const query = { ...q, ret: round ? q.ret : undefined };
-  const problem = validateSearch(query, todayPH());
+  const problem = validateSearch(query, todayPH()) ?? (round && !q.ret ? 'Pick a return date or month.' : null);
   const n = travellers(q.pax);
 
   const go = () => {
@@ -44,8 +47,8 @@ export function SearchForm() {
         </Row>
       </View>
       <Row>
-        <DateField label={t('Depart')} value={q.depart} onChange={(depart) => set({ depart, ret: q.ret && q.ret < depart ? '' : q.ret })} />
-        {round && <DateField label={t('Return')} value={q.ret ?? ''} min={q.depart.length === 10 ? q.depart : undefined} onChange={(ret) => set({ ret })} />}
+        <DateField label={t('Depart')} value={q.depart} onChange={(depart) => set({ depart, ret: q.ret && returnsBefore(q.ret, depart) ? '' : q.ret })} />
+        {round && <DateField label={t('Return')} value={q.ret ?? ''} min={q.depart.length === 7 ? `${q.depart}-01` : q.depart || undefined} onChange={(ret) => set({ ret })} />}
       </Row>
       <Row>
         <Pressable onPress={() => setPaxOpen(true)} style={s.pax} accessibilityRole="button">
@@ -57,7 +60,7 @@ export function SearchForm() {
       {problem && (q.to || q.depart) ? <Text style={s.problem}>{t(problem)}</Text> : null}
       <Button label={t('Search flights')} icon="search" onPress={go} disabled={!!problem} />
       <Sheet open={paxOpen} title={t('Who is flying?')} onClose={() => setPaxOpen(false)}>
-        <Stepper label={t('Adults')} hint={t('12 and up')} value={q.pax.adults} min={1} onChange={(adults) => set({ pax: { ...q.pax, adults } })} />
+        <Stepper label={t('Adults')} hint={t('12 and up')} value={q.pax.adults} min={1} onChange={(adults) => set({ pax: { ...q.pax, adults, infants: Math.min(q.pax.infants, adults) } })} />
         <Stepper label={t('Kids')} hint={t('2 to 11, usually close to the adult fare')} value={q.pax.kids} onChange={(kids) => set({ pax: { ...q.pax, kids } })} />
         <Stepper label={t('Infants')} hint={t('Under 2, on a lap, about 10% of the fare')} value={q.pax.infants} max={q.pax.adults} onChange={(infants) => set({ pax: { ...q.pax, infants } })} />
         <Button label={t('Done')} onPress={() => setPaxOpen(false)} />

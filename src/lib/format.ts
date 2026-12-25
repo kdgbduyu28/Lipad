@@ -1,6 +1,7 @@
 import { getLang, t } from '../i18n';
 
 export { peso } from '@kdgbduyu28/rn-kit/format';
+export { nextMonths, todayPH } from './dates';
 
 /** "2h ago", "just now", "3d ago". */
 export function ago(iso: string, now = Date.now()): string {
@@ -21,9 +22,13 @@ export function duration(mins?: number): string {
 
 const locale = () => (getLang() === 'fil' ? 'fil-PH' : 'en-PH');
 
-/** "Sat, Mar 14" from an ISO date or datetime, read as Philippine time. */
+/**
+ * "Sat, Mar 14" from an ISO date or datetime. Like time(), it reads the date as
+ * written, in the departure city: 10 pm on the 19th in Dubai is the 19th, even
+ * though it is already the 20th in Manila.
+ */
 export function day(iso: string): string {
-  const d = new Date(iso.length === 10 ? `${iso}T12:00:00+08:00` : iso);
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00+08:00`);
   return d.toLocaleDateString(locale(), { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Asia/Manila' });
 }
 
@@ -37,17 +42,6 @@ export function time(iso: string): string {
 export function monthLabel(ym: string): string {
   const d = new Date(`${ym}-15T12:00:00+08:00`);
   return d.toLocaleDateString(locale(), { month: 'long', year: 'numeric', timeZone: 'Asia/Manila' });
-}
-
-export const todayPH = (now = Date.now()) => new Date(now + 8 * 3600_000).toISOString().slice(0, 10);
-
-/** The next n months as YYYY-MM, starting with this one. */
-export function nextMonths(n: number, now = Date.now()): string[] {
-  const [y, m] = todayPH(now).split('-').map(Number);
-  return Array.from({ length: n }, (_, i) => {
-    const d = new Date(Date.UTC(y, m - 1 + i, 1));
-    return d.toISOString().slice(0, 7);
-  });
 }
 
 export const nightsBetween = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400000);

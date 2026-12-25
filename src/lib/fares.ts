@@ -1,4 +1,5 @@
 import type { Fare, Pax, SearchQuery } from './types';
+import { isDay, isMonth, returnsBefore } from './dates';
 import { place } from './places';
 
 export type SortBy = 'price' | 'duration' | 'stops';
@@ -38,10 +39,11 @@ export function validateSearch(q: SearchQuery, today: string): string | null {
   if (!q.from || !q.to) return 'Pick where you fly from and to.';
   if (!place(q.from) || !place(q.to)) return 'Pick a place from the list.';
   if (q.from === q.to || place(q.from)?.cityCode === place(q.to)?.cityCode) return 'From and to are the same place.';
-  if (!q.depart) return 'Pick a departure date or month.';
+  if (!isDay(q.depart) && !isMonth(q.depart)) return 'Pick a departure date or month.';
   if (q.depart.length === 10 && q.depart < today) return 'That departure date has passed.';
   if (q.depart.length === 7 && q.depart < today.slice(0, 7)) return 'That month has passed.';
-  if (q.ret && q.ret < q.depart) return 'Return comes before departure.';
+  if (q.ret && !isDay(q.ret) && !isMonth(q.ret)) return 'Pick a return date or month.';
+  if (q.ret && returnsBefore(q.ret, q.depart)) return 'Return comes before departure.';
   if (q.pax.adults < 1) return 'At least one adult has to fly.';
   if (q.pax.infants > q.pax.adults) return 'Each infant needs an adult lap.';
   if (travellers(q.pax) > 9) return 'Up to 9 travelers per booking.';

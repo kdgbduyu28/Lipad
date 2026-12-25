@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n';
+import { returnsBefore } from '../lib/dates';
 import { day, monthLabel, nextMonths, todayPH } from '../lib/format';
 import { PH_HOMES, Place, cityName, countryName, place, searchPlaces } from '../lib/places';
 import { C, themed } from '../theme';
@@ -121,9 +122,15 @@ export function DateField({
   const [month, setMonth] = useState((value || floor).slice(0, 7));
   const shown = value ? (value.length === 7 ? t('Any day in {month}', { month: monthLabel(value) }) : day(value)) : clearable ? t('One-way') : t('Pick a date');
   const idx = Math.max(0, months.indexOf(month));
+  // Start on the chosen month, or the first one that can be picked, every time it opens.
+  const show = () => {
+    const start = (value && !returnsBefore(value, floor) ? value : floor).slice(0, 7);
+    setMonth(months.includes(start) ? start : months[0]);
+    setOpen(true);
+  };
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} style={s.field} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`}>
+      <Pressable onPress={show} style={s.field} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`}>
         <Text style={s.fieldLabel}>{label}</Text>
         <Text style={[s.fieldValue, !value && { color: C.faint }]} numberOfLines={1}>
           {shown}
