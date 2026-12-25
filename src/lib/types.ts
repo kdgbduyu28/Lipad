@@ -21,7 +21,7 @@ export type FaresResponse = {
   fares: Fare[];
   /** True when the server had no token or the API failed: prices are made up. */
   sample: boolean;
-  /** When the server fetched these (prices themselves may be older). */
+  /** When Travelpayouts answered, up to two hours ago from the edge cache (prices themselves may be older). */
   checkedAt: string;
   error?: string;
 };
