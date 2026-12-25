@@ -8,25 +8,30 @@ import { t } from '../i18n';
 import { fetchFares } from '../lib/api';
 import { SortBy, airlinesIn, cheapest, filterFares, sortFares, validateSearch } from '../lib/fares';
 import { ago, day, monthLabel, todayPH } from '../lib/format';
-import { fromParams } from '../lib/nav';
+import { fromParams, toParams } from '../lib/nav';
 import { cityName } from '../lib/places';
+import { useHydrated } from '../lib/useHydrated';
 import type { Fare, FaresResponse } from '../lib/types';
 import { savedId, useApp } from '../store/useApp';
 import { C } from '../theme';
 
 export default function Results() {
   const params = useLocalSearchParams();
-  const q = useMemo(() => fromParams(params), [JSON.stringify(params)]);
-  const problem = q.from ? validateSearch(q, todayPH()) : null;
+  const hydrated = useHydrated();
+  const q = useMemo(() => fromParams(hydrated ? params : {}), [hydrated, JSON.stringify(params)]);
+  const problem = hydrated ? validateSearch(q, todayPH()) : null;
   const [data, setData] = useState<FaresResponse | null>(null);
   const [sort, setSort] = useState<SortBy>('price');
-  const [maxStops, setMaxStops] = useState<number | undefined>(q.directOnly ? 0 : undefined);
+  const [maxStops, setMaxStops] = useState<number | undefined>();
   const [only, setOnly] = useState<string[]>([]);
   const [book, setBook] = useState<Fare | null>(null);
   const saved = useApp((s) => s.saved.some((x) => x.id === savedId(q)));
   const toggleSaved = useApp((s) => s.toggleSaved);
 
   useEffect(() => {
+    // Filters belong to one search: "Allow stops" must not leave "Direct only" on.
+    setMaxStops(q.directOnly ? 0 : undefined);
+    setOnly([]);
     if (!q.from || problem) return;
     let live = true;
     setData(null);
@@ -55,7 +60,7 @@ export default function Results() {
             subtitle={[when, q.ret ? t('round trip') : t('one-way'), q.pax.adults + q.pax.kids + q.pax.infants > 1 ? t('{n} travelers', { n: q.pax.adults + q.pax.kids + q.pax.infants }) : ''].filter(Boolean).join(' · ')}
             onBack={back}
             right={
-              q.from ? (
+              q.from && !problem ? (
                 <Pressable onPress={() => toggleSaved(q, best?.price)} hitSlop={10} accessibilityRole="button" accessibilityLabel={saved ? t('Remove from saved') : t('Save search')}>
                   <Icon name={saved ? 'bookmark' : 'bookmark-outline'} color={C.onColor} size={22} />
                 </Pressable>
@@ -65,7 +70,7 @@ export default function Results() {
         </>
       }
     >
-      {!q.from ? (
+      {!hydrated ? (
         <Loading />
       ) : problem ? (
         <Empty icon="alert-circle-outline" title={t(problem)} action={<Button label={t('Change search')} onPress={back} />} />
@@ -80,7 +85,7 @@ export default function Results() {
             </P>
             {!!q.to && (
               <Pressable
-                onPress={() => router.push({ pathname: '/calendar', params: { from: q.from, to: q.to, month: q.depart.slice(0, 7), a: String(q.pax.adults) } })}
+                onPress={() => router.push({ pathname: '/calendar', params: { ...toParams(q), month: q.depart.slice(0, 7) } })}
                 style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}
                 accessibilityRole="button"
               >

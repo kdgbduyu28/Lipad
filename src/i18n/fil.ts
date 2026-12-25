@@ -51,6 +51,7 @@ export const fil: Record<string, string> = {
   'Answer a few questions and see trips that fit, flights and spending money included.': 'Sagutin ang ilang tanong at makita ang mga biyaheng swak, kasama na ang flights at gastos.',
   'Recent searches': 'Mga hinanap kamakailan',
   'Cheapest from {city} in {month}': 'Pinakamura mula {city} sa {month}',
+  'Cheapest from {city}': 'Pinakamura mula {city}',
   'Loading deals…': 'Kinukuha ang deals…',
   'No recent fares from here yet. Try a search above.': 'Wala pang bagong pamasahe mula rito. Subukang maghanap sa itaas.',
   'One-way, one adult, seen recently by travelers. Tap to see dates and booking sites.': 'One-way, isang matanda, nakita kamakailan ng mga biyahero. I-tap para makita ang petsa at booking sites.',
@@ -113,6 +114,7 @@ export const fil: Record<string, string> = {
     'Puwedeng kumita ang Lipad ng maliit na komisyon sa ilang site, nang walang dagdag sa iyo. Hindi kailanman tumatanggap ng bayad ang Lipad.',
 
   // Calendar
+  'We do not know this route.': 'Hindi namin alam ang rutang ito.',
   Sun: 'Lin',
   Mon: 'Lun',
   Tue: 'Mar',

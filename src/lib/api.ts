@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { todayPH } from './dates';
 import { toCalendar } from './normalise';
 import { samplePopular, sampleFares } from './sample';
 import type { CalendarResponse, FaresResponse, SearchQuery } from './types';
@@ -33,7 +34,9 @@ export async function fetchFares(q: SearchQuery): Promise<FaresResponse> {
 
 export async function fetchCalendar(from: string, to: string, month: string, directOnly?: boolean): Promise<CalendarResponse> {
   try {
-    return await get<CalendarResponse>('/api/calendar', { from, to, month, direct: directOnly ? '1' : undefined });
+    const c = await get<CalendarResponse>('/api/calendar', { from, to, month, direct: directOnly ? '1' : undefined });
+    // A day that has passed can't be the cheapest day to fly.
+    return { ...c, days: c.days.filter((d) => d.date >= todayPH()) };
   } catch {
     return { days: toCalendar(sampleFares({ from, to, depart: month, directOnly })), sample: true, checkedAt: now() };
   }

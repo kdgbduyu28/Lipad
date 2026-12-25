@@ -11,8 +11,9 @@ import { fetchPopular } from '../../lib/api';
 import { day, monthLabel, nextMonths, peso } from '../../lib/format';
 import { resultsHref, routeSlug } from '../../lib/nav';
 import { cityName } from '../../lib/places';
+import { useHydrated } from '../../lib/useHydrated';
 import type { FaresResponse } from '../../lib/types';
-import { useApp } from '../../store/useApp';
+import { savedId, useApp } from '../../store/useApp';
 import { C, themed } from '../../theme';
 
 export default function Home() {
@@ -21,6 +22,7 @@ export default function Home() {
   const recent = useApp((s) => s.recent);
   const clearRecent = useApp((s) => s.clearRecent);
   const month = nextMonths(2)[1];
+  const hydrated = useHydrated();
   const [deals, setDeals] = useState<FaresResponse | null>(null);
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export default function Home() {
             </Row>
             <Wrap>
               {recent.map((q) => (
-                <Link key={`${q.from}${q.to}${q.depart}${q.ret}`} href={resultsHref(q)} asChild>
+                <Link key={savedId(q)} href={resultsHref(q)} asChild>
                   <Pressable accessibilityRole="link" style={s.recent}>
                     <Text style={s.recentTitle}>
                       {q.from} → {q.to}
@@ -91,7 +93,7 @@ export default function Home() {
         )}
 
         <View style={{ gap: 10 }}>
-          <H>{t('Cheapest from {city} in {month}', { city: cityName(home), month: monthLabel(month) })}</H>
+          <H>{hydrated ? t('Cheapest from {city} in {month}', { city: cityName(home), month: monthLabel(month) }) : t('Cheapest from {city}', { city: cityName(home) })}</H>
           <SampleBadge show={!!deals?.sample} />
           {!deals ? (
             <P muted>{t('Loading deals…')}</P>

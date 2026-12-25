@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setLang, t } from '../i18n';
 import { installErrorReporting, reportError } from '../lib/report';
 import { registerServiceWorker } from '../lib/sw';
+import { useHydrated } from '../lib/useHydrated';
 import { useApp } from '../store/useApp';
 import { C, Scheme, setScheme } from '../theme';
 
@@ -19,10 +20,11 @@ export default function RootLayout() {
   // Load the icon font here so the static render registers it too: otherwise icons are
   // empty in the HTML but drawn on the client's first render, a hydration mismatch.
   useFonts(Ionicons.font);
+  const hydrated = useHydrated();
   const system = useColorScheme();
   const pref = useApp((s) => s.settings.theme);
   const lang = useApp((s) => s.settings.lang);
-  const scheme: Scheme = pref === 'system' ? (system === 'dark' ? 'dark' : 'light') : pref;
+  const scheme: Scheme = pref === 'system' ? (hydrated && system === 'dark' ? 'dark' : 'light') : pref;
   // Swap palette and language before anything below renders; the key re-renders the tree.
   setScheme(scheme);
   setLang(lang);
