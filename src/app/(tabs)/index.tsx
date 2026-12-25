@@ -107,7 +107,10 @@ export default function Home() {
                     <Text style={s.dealCity} numberOfLines={1}>
                       {cityName(f.to)}
                     </Text>
-                    <Text style={s.dealMeta}>{day(f.departAt)}</Text>
+                    <Text style={s.dealMeta}>
+                      {day(f.departAt)}
+                      {f.returnAt ? ` · ${t('round trip')}` : ''}
+                    </Text>
                     <Text style={s.dealPrice}>{peso(f.price)}</Text>
                   </Pressable>
                 </Link>
@@ -115,7 +118,9 @@ export default function Home() {
             </View>
           )}
           <P muted small>
-            {t('One-way, one adult, seen recently by travelers. Tap to see dates and booking sites.')}
+            {deals?.sample
+              ? t('Made-up prices for one adult. Tap to see dates and booking sites.')
+              : t('One-way, one adult, seen recently by travelers. Tap to see dates and booking sites.')}
           </P>
         </View>
 

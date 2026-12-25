@@ -61,7 +61,7 @@ export default function Results() {
             onBack={back}
             right={
               q.from && !problem ? (
-                <Pressable onPress={() => toggleSaved(q, best?.price)} hitSlop={10} accessibilityRole="button" accessibilityLabel={saved ? t('Remove from saved') : t('Save search')}>
+                <Pressable onPress={() => toggleSaved(q, data && best ? { lastPrice: best.price, checkedAt: data.checkedAt, sample: data.sample } : undefined)} hitSlop={10} accessibilityRole="button" accessibilityLabel={saved ? t('Remove from saved') : t('Save search')}>
                   <Icon name={saved ? 'bookmark' : 'bookmark-outline'} color={C.onColor} size={22} />
                 </Pressable>
               ) : undefined
@@ -81,7 +81,7 @@ export default function Results() {
           <SampleBadge show={data.sample} />
           <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
             <P muted small>
-              {data.fares.length ? t('{n} fares · updated {ago}', { n: data.fares.length, ago: ago(data.checkedAt) }) : ''}
+              {!data.fares.length ? '' : data.sample ? t('{n} sample fares', { n: data.fares.length }) : t('{n} fares · updated {ago}', { n: data.fares.length, ago: ago(data.checkedAt) })}
             </P>
             {!!q.to && (
               <Pressable
@@ -128,16 +128,18 @@ export default function Results() {
           ) : (
             <View style={{ gap: 14 }}>
               {list.map((f, i) => (
-                <FareCard key={`${f.departAt}${f.airline}${f.price}${i}`} fare={f} pax={q.pax} checkedAt={data.checkedAt} badge={f === best ? t('Cheapest') : undefined} onPress={() => setBook(f)} />
+                <FareCard key={`${f.departAt}${f.airline}${f.price}${i}`} fare={f} pax={q.pax} checkedAt={data.checkedAt} sample={data.sample} badge={f === best ? t('Cheapest') : undefined} onPress={() => setBook(f)} />
               ))}
             </View>
           )}
           <P muted small>
-            {t('Prices are for one adult, in pesos, from recent searches, and can change. Totals for groups are estimates. You book and pay on the site you choose.')}
+            {data.sample
+              ? t('These prices are made up to show how Lipad works. The booking sites show the real ones.')
+              : t('Prices are for one adult, in pesos, from recent searches, and can change. Totals for groups are estimates. You book and pay on the site you choose.')}
           </P>
         </>
       )}
-      <BookSheet fare={book} pax={q.pax} onClose={() => setBook(null)} />
+      <BookSheet fare={book} sample={!!data?.sample} pax={q.pax} onClose={() => setBook(null)} />
     </Page>
   );
 }

@@ -98,7 +98,17 @@ export const fil: Record<string, string> = {
   'Remove from saved': 'Alisin sa naka-save',
   'Prices are for one adult, in pesos, from recent searches, and can change. Totals for groups are estimates. You book and pay on the site you choose.':
     'Ang presyo ay para sa isang matanda, sa piso, mula sa mga hinanap kamakailan, at puwedeng magbago. Tantya lang ang kabuuan para sa grupo. Sa site na pipiliin mo ka magbo-book at magbabayad.',
-  'Sample prices: live fares turn on once the price service is connected.': 'Halimbawang presyo: lalabas ang totoong pamasahe kapag nakakonekta na ang price service.',
+  'Sample prices, not real fares. You cannot book at these prices.': 'Halimbawang presyo lang, hindi totoong pamasahe. Hindi ka makakapag-book sa ganitong presyo.',
+  'sample price': 'halimbawang presyo',
+  'Sample price, not a real fare': 'Halimbawang presyo, hindi totoong pamasahe',
+  '{n} sample fares': '{n} halimbawang pamasahe',
+  'These prices are made up to show how Lipad works. The booking sites show the real ones.':
+    'Gawa-gawa lang ang mga presyong ito para ipakita kung paano gumagana ang Lipad. Nasa booking sites ang totoong presyo.',
+  '{price} is a sample price, not a real fare. Each site shows its own real price.':
+    'Halimbawang presyo lang ang {price}, hindi totoong pamasahe. Bawat site ay may sariling totoong presyo.',
+  'Made-up prices for one adult. Tap to see dates and booking sites.': 'Gawa-gawang presyo para sa isang matanda. I-tap para makita ang petsa at booking sites.',
+  'When live fares are not available, Lipad shows sample prices and says so on the screen. They are made up and cannot be booked.':
+    'Kapag walang totoong pamasahe, halimbawang presyo ang ipinapakita ng Lipad at sinasabi ito sa screen. Gawa-gawa lang ito at hindi puwedeng i-book.',
 
   // Book sheet
   'Where to book': 'Saan magbo-book',
@@ -122,8 +132,8 @@ export const fil: Record<string, string> = {
   Thu: 'Huw',
   Fri: 'Biy',
   Sat: 'Sab',
-  'Cheapest day: {price}. Green is cheaper, orange is pricier. One-way, one adult. Tap a day to see fares.':
-    'Pinakamurang araw: {price}. Berde ang mas mura, kahel ang mas mahal. One-way, isang matanda. I-tap ang araw para makita ang pamasahe.',
+  'Cheapest day: {date}, {price}. Green is cheaper, orange is pricier. One-way, one adult. Tap a day to see fares.':
+    'Pinakamurang araw: {date}, {price}. Berde ang mas mura, kahel ang mas mahal. One-way, isang matanda. I-tap ang araw para makita ang pamasahe.',
   'No recent prices for this month. Try the next one.': 'Walang bagong presyo ngayong buwan. Subukan ang susunod.',
 
   // Planner
@@ -183,6 +193,11 @@ export const fil: Record<string, string> = {
   'See flights from {price}': 'Tingnan ang flights mula {price}',
   'See round trips from {price}': 'Tingnan ang balikan mula {price}',
   'Cheapest dates: {a} – {b}': 'Pinakamurang petsa: {a} – {b}',
+  'Your dates: {a} – {b}': 'Petsa mo: {a} – {b}',
+  'No fare found for your exact dates. This uses the cheapest one that month, on {date}.': 'Walang nakitang pamasahe sa mismong petsa mo. Pinakamura sa buwang iyon ang gamit dito, sa {date}.',
+  'Flights (sample price)': 'Flights (halimbawang presyo)',
+  'Estimates made with sample flight prices, not real fares. Kids count at the adult fare, infants at 10%. Daily costs are typical for the style you picked.':
+    'Tantya gamit ang halimbawang presyo ng flights, hindi totoong pamasahe. Bata sa presyo ng matanda, sanggol sa 10%. Karaniwang gastos ang arawan para sa estilong pinili mo.',
   'Round-trip flights': 'Balikang flights',
   'Flights (est.)': 'Flights (tantya)',
   'Checking real round-trip fares for the top picks…': 'Tinitingnan ang totoong presyo ng balikan para sa mga nangunguna…',

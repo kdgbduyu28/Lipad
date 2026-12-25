@@ -57,6 +57,9 @@ export default function Settings() {
           {t('Lipad finds cheap flights from the Philippines and plans trips that fit your budget. It shows fares other travelers found recently, so prices can be a few hours or days old; the booking site always has the final price.')}
         </P>
         <P small>
+          {t('When live fares are not available, Lipad shows sample prices and says so on the screen. They are made up and cannot be booked.')}
+        </P>
+        <P small>
           {t('Lipad never sells tickets or takes payment. "Book" opens the airline or a travel site. Some links may earn Lipad a small commission at no cost to you.')}
         </P>
         <P muted small>

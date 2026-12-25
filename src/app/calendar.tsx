@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Bar, Button, Card, Empty, Icon, Loading, P, Page, Row, SampleBadge } from '../components/ui';
 import { t } from '../i18n';
 import { fetchCalendar } from '../lib/api';
-import { monthLabel, nextMonths, peso, todayPH } from '../lib/format';
+import { day, monthLabel, nextMonths, peso, todayPH } from '../lib/format';
 import { fromParams, resultsHref } from '../lib/nav';
 import { cityName, place } from '../lib/places';
 import type { CalendarResponse } from '../lib/types';
@@ -40,6 +40,7 @@ export default function PriceCalendar() {
   const values = [...prices.values()];
   const lo = Math.min(...values);
   const hi = Math.max(...values);
+  const best = [...prices].find(([, v]) => v === lo)?.[0] ?? '';
   const tone = (v: number) => {
     if (!values.length || hi === lo) return C.goodSoft;
     const r = (v - lo) / (hi - lo);
@@ -100,7 +101,7 @@ export default function PriceCalendar() {
                       onPress={() => router.push(resultsHref({ from, to, depart: d, pax, directOnly }))}
                       style={[s.cell, v != null && !past && { backgroundColor: tone(v) }, v === lo && { borderWidth: 2, borderColor: C.good }]}
                       accessibilityRole="button"
-                      accessibilityLabel={`${d}${v ? `, ${peso(v)}` : ''}`}
+                      accessibilityLabel={[day(d), v ? peso(v) : t('no data'), v != null && v === lo ? t('Cheapest') : '', v && data.sample ? t('sample price') : ''].filter(Boolean).join(', ')}
                     >
                       <Text style={[s.num, past && { color: C.line }]}>{Number(d.slice(8))}</Text>
                       {v != null && !past && <Text style={s.price}>{v >= 10000 ? `${(v / 1000).toFixed(0)}k` : `${(v / 1000).toFixed(1)}k`}</Text>}
@@ -112,7 +113,7 @@ export default function PriceCalendar() {
           </Card>
           {data && values.length > 0 && (
             <P muted small>
-              {t('Cheapest day: {price}. Green is cheaper, orange is pricier. One-way, one adult. Tap a day to see fares.', { price: peso(lo) })}
+              {t('Cheapest day: {date}, {price}. Green is cheaper, orange is pricier. One-way, one adult. Tap a day to see fares.', { date: day(best), price: peso(lo) })}
             </P>
           )}
           {data && !values.length && <P muted>{t('No recent prices for this month. Try the next one.')}</P>}

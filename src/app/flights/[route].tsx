@@ -76,11 +76,12 @@ export default function RoutePage() {
                   <Pressable key={m} onPress={() => router.push({ pathname: '/calendar', params: { from, to, month: m } })} style={s.month} accessibilityRole="link">
                     <Text style={s.mName}>{hydrated ? monthLabel(m) : ''}</Text>
                     <Text style={s.mPrice}>{!best ? '…' : row?.price ? peso(row.price) : t('no data')}</Text>
+                    {!!row?.price && row.sample && <Text style={s.mName}>{t('sample price')}</Text>}
                   </Pressable>
                 );
               })}
             </View>
-            <P muted small>{t('One-way, one adult, lowest fare travelers found recently.')}</P>
+            {!!best && !best.some((x) => x.sample) && <P muted small>{t('One-way, one adult, lowest fare travelers found recently.')}</P>}
           </Card>
           <Card>
             <H>{t('About this route')}</H>

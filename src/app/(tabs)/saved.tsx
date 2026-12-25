@@ -2,7 +2,7 @@ import { Link, router } from 'expo-router';
 import Head from 'expo-router/head';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Bar, Button, Card, Empty, Icon, P, Page, Row } from '../../components/ui';
+import { Bar, Button, Card, Empty, Icon, P, Page, Row, SampleBadge } from '../../components/ui';
 import { t } from '../../i18n';
 import { fetchFares } from '../../lib/api';
 import { cheapest } from '../../lib/fares';
@@ -25,7 +25,7 @@ export default function Saved() {
       if (sv.q.depart < today.slice(0, sv.q.depart.length)) continue;
       const r = await fetchFares(sv.q);
       const best = cheapest(r.fares);
-      if (best) update(sv.id, best.price, r.checkedAt);
+      if (best) update(sv.id, best.price, r.checkedAt, r.sample);
     }
     setBusy(false);
   };
@@ -50,6 +50,7 @@ export default function Saved() {
         />
       ) : (
         <>
+          <SampleBadge show={saved.some((sv) => sv.lastPrice != null && !!sv.sample)} />
           <Button kind="soft" icon="refresh" label={busy ? t('Checking prices…') : t('Check prices now')} onPress={refresh} loading={busy} />
           {saved.map((sv) => {
             const diff = sv.lastPrice != null && sv.prevPrice != null ? sv.lastPrice - sv.prevPrice : 0;
@@ -71,6 +72,7 @@ export default function Saved() {
                   </Link>
                   <View style={{ alignItems: 'flex-end' }}>
                     {sv.lastPrice != null && <Text style={s.price}>{peso(sv.lastPrice)}</Text>}
+                    {sv.lastPrice != null && sv.sample && <Text style={s.meta}>{t('sample price')}</Text>}
                     {diff !== 0 && (
                       <Row gap={4}>
                         <Icon name={diff < 0 ? 'trending-down' : 'trending-up'} size={16} color={diff < 0 ? C.good : C.bad} />

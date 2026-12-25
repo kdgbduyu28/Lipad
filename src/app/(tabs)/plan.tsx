@@ -8,7 +8,7 @@ import type { Style } from '../../data/spending';
 import { t } from '../../i18n';
 import { day, monthLabel, nextMonths, peso, todayPH } from '../../lib/format';
 import { longWeekends } from '../../lib/holidays';
-import type { Scope } from '../../lib/planner';
+import { type Scope, freshPlan } from '../../lib/planner';
 import { PlanDraft, useApp } from '../../store/useApp';
 import { C, themed } from '../../theme';
 
@@ -21,11 +21,14 @@ export default function Plan() {
   const setPlan = useApp((s) => s.setPlan);
   const months = nextMonths(12);
   const weekends = longWeekends(todayPH(), 6);
-  const [p, setP] = useState<PlanDraft>(
-    saved ?? { from: home, budget: 20000, when: 'month', month: months[1], depart: '', nights: 3, pax: { adults: 2, kids: 0, infants: 0 }, scope: 'any', style: 'sakto' },
-  );
+  // Until something is changed here, show the saved answers, which load after the first render.
+  const [edit, setEdit] = useState<PlanDraft | null>(null);
+  const p: PlanDraft =
+    edit ??
+    (saved && freshPlan(saved, months, todayPH())) ?? { from: home, budget: 20000, when: 'month', month: months[1], depart: '', nights: 3, pax: { adults: 2, kids: 0, infants: 0 }, scope: 'any', style: 'sakto' };
   const [step, setStep] = useState(0);
-  const set = (x: Partial<PlanDraft>) => setP((cur) => ({ ...cur, ...x }));
+  const set = (x: Partial<PlanDraft>) => setEdit({ ...p, ...x });
+  const seats = (mine: number) => 9 - (p.pax.adults + p.pax.kids + p.pax.infants - mine); // 9 per booking
   const last = step === STEPS.length - 1;
   const ok = [!!p.from, p.budget >= 1000, p.when === 'month' ? !!p.month : !!p.depart, p.pax.adults > 0, true, p.nights > 0, true][step];
 
@@ -110,9 +113,9 @@ export default function Plan() {
         {step === 3 && (
           <>
             <H>{t('Who is going?')}</H>
-            <Stepper label={t('Adults')} hint={t('12 and up')} value={p.pax.adults} min={1} onChange={(adults) => set({ pax: { ...p.pax, adults } })} />
-            <Stepper label={t('Kids')} hint={t('2 to 11')} value={p.pax.kids} onChange={(kids) => set({ pax: { ...p.pax, kids } })} />
-            <Stepper label={t('Infants')} hint={t('Under 2, on a lap')} value={p.pax.infants} max={p.pax.adults} onChange={(infants) => set({ pax: { ...p.pax, infants } })} />
+            <Stepper label={t('Adults')} hint={t('12 and up')} value={p.pax.adults} min={1} max={seats(p.pax.adults)} onChange={(adults) => set({ pax: { ...p.pax, adults, infants: Math.min(p.pax.infants, adults) } })} />
+            <Stepper label={t('Kids')} hint={t('2 to 11')} value={p.pax.kids} max={seats(p.pax.kids)} onChange={(kids) => set({ pax: { ...p.pax, kids } })} />
+            <Stepper label={t('Infants')} hint={t('Under 2, on a lap')} value={p.pax.infants} max={Math.min(p.pax.adults, seats(p.pax.infants))} onChange={(infants) => set({ pax: { ...p.pax, infants } })} />
           </>
         )}
         {step === 4 && (

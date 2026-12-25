@@ -145,13 +145,13 @@ export function Stepper({ label, hint, value, min = 0, max = 9, onChange }: { la
   );
 }
 
-/** "Sample prices" warning shown whenever fares are made up. */
+/** Shown on every screen with made-up fares, above the first price. */
 export function SampleBadge({ show }: { show: boolean }) {
   if (!show) return null;
   return (
     <View style={styles.sample}>
       <Icon name="flask-outline" size={16} color={C.warn} />
-      <Text style={[styles.p, { color: C.warn, flex: 1, fontSize: 13 }]}>{t('Sample prices: live fares turn on once the price service is connected.')}</Text>
+      <Text style={[styles.p, { color: C.warn, flex: 1, fontSize: 13 }]}>{t('Sample prices, not real fares. You cannot book at these prices.')}</Text>
     </View>
   );
 }
